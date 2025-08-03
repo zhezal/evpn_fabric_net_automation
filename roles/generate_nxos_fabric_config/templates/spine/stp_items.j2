@@ -1,0 +1,19 @@
+{# xml дерево, которое описывает глобальные настройки STP MSTP #}
+<stp-items>
+    <inst-items>
+        <mode>mst</mode>
+        <mstent-items>
+            <regName>{{ stp['name'] }}</regName>
+            <rev>{{ stp['revision'] }}</rev>
+            <mst-items>
+                {% for stp_instance_number, stp_instance_params in stp['instances'].items() %}
+                <MstDom-list>
+                    <id>{{ stp_instance_number }}</id>
+                    <priority>{{ stp_instance_params['priority'] }}</priority>
+                    <vlanRange>{{ stp_instance_params['vlan'] }}</vlanRange>
+                </MstDom-list>
+                {% endfor %}
+            </mst-items>
+        </mstent-items>
+    </inst-items>
+</stp-items>

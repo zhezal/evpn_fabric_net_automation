@@ -1,0 +1,161 @@
+# фичи, включаемые на spine коммутаторах
+features:
+  - "bgp"
+  - "bfd"
+  - "nv overlay evpn"
+  - "nv overlay"
+  - "interface-vlan"
+  - "vn-segment-vlan-based"
+  - "fabric forwarding"
+  - "lldp"
+  - "telemetry"
+
+# настройки multisite bgw
+multisite: 
+  bgw_id: 65101
+  dci_advertise_pip: false
+  delay_restore: 300
+
+# параметры stp
+stp:
+  name: LAB
+  revision: 10
+  instances:
+    0:
+      vlan: "1-4094"
+      priority: 0
+
+loopbacks:
+  pip:
+    network: 198.18.101.0/24
+    tag: 65101
+  pip_second:
+    network: 198.18.111.0/24
+    tag: 65101
+  multisite_anycast:
+    network: 198.18.112.0/24
+    tag: 65101
+
+# параметры IPv6 uplink-интерфейсов в сторону leaf коммутаторов
+uplink_interfaces_to_leafs:
+  mtu: 9216
+  bfd:
+    interval: 100
+    min_rx: 100
+    multiplier: 3
+  ipv6_nd_ra:
+    interval: 4
+    min: 3
+    lifetime: 10
+  interfaces:
+    - type: eth
+      index: 1/1
+      description: dc1-leaf-01
+    - type: eth
+      index: 1/2
+      description: dc1-leaf-02
+    - type: eth
+      index: 1/3
+      description: dc1-leaf-03
+    - type: eth
+      index: 1/4
+      description: dc1-leaf-04
+
+# параметры IPv4 uplink-интерфейсов в сторону core коммутаторов
+uplink_interfaces_to_core:
+  mtu: 9216
+  bfd:
+    interval: 250
+    min_rx: 250
+    multiplier: 3
+  interfaces:
+    spine1_to_core:
+      - type: eth
+        index: 1/31
+        description: "dc1-core-1"
+        network: 172.31.150.0/30
+        bgp:
+          neighbor_as: 64100
+      - type: eth
+        index: 1/32
+        description: "dc1-core-2"
+        network: 172.31.150.8/30
+        bgp:
+          neighbor_as: 64100
+    spine2_to_core:
+      - type: eth
+        index: 1/31
+        description: "dc1-core-1"
+        network: 172.31.150.4/30
+        bgp:
+          neighbor_as: 64100
+      - type: eth
+        index: 1/32
+        description: "dc1-core-2"
+        network: 172.31.150.12/30
+        bgp:
+          neighbor_as: 64100
+
+# параметры протокола BGP для underlay и overlay
+bgp:
+  asn: 65101
+  bestpath_features:
+    - as-path multipath-relax
+    - always-compare-med
+  afi:
+    l2vpn_evpn:
+      advertise_pip: true
+    ipv4_unicast:
+      maximum_paths:
+        ebgp: 64
+        ibgp: 64
+  templates:
+    underlay:
+      - name: BGP-TMPL_FABRIC-UNDERLAY
+        description: UNDERLAY eBGP RFC5549
+        log_neighbor_changes: true
+        low_memory_exempt: true
+        timers:
+          hold: 9
+          hello: 3
+        afi:
+          ipv4_unicast:
+    overlay:
+      - name: BGP-TMPL_FABRIC-OVERLAY
+        remote_as: 65101
+        description: OVERLAY iBGP EVPN
+        log_neighbor_changes: true
+        low_memory_exempt: false
+        timers:
+          hold: 9
+          hello: 3
+        afi:
+          l2vpn_evpn:
+            send_community: true
+    multisite:
+      - name: BGP-TMPL_FABRIC-MULTISITE
+        remote_as: 65102
+        description: MULTISITE eBGP EVPN
+        log_neighbor_changes: true
+        low_memory_exempt: false
+        ebgp_multihop_ttl: 255
+        timers:
+          hold: 9
+          hello: 3
+        afi:
+          l2vpn_evpn:
+            send_community: true
+            rewrite_evpn_rt_asn: true
+        neighbors:
+          - ip_address: 198.18.102.1
+            description: dc2-spine-1
+          - ip_address: 10.10.10.2
+            description: 198.18.102.2
+
+# параметры nve-интерфейса
+nve:
+  description: VXLAN SRC VTEP INTERFACE
+  source_intf: lo1
+  source_multisite_intf: lo100
+  advertise_rmac: false
+  fabric_ready_time: 60 # The default value is 135 seconds

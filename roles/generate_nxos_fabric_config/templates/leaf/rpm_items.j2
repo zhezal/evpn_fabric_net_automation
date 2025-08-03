@@ -1,0 +1,149 @@
+<rpm-items>
+    <rtmap-items operation='replace'>
+        <Rule-list>
+            <name>RM_REDESTRIBUTE_LOOPBACK_TO_BGP</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <descr>redistribute loopback interfaces to BGP by tag</descr>
+                    <mrttag-items>
+                        <MatchRtTag-list>
+                            <tag>{{ current_netdev_loopbacks['anycast']['tag'] }}</tag>
+                        </MatchRtTag-list>
+                    </mrttag-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+
+        {% for current_vrf in vrfs %}
+        {# match интерфейсов по тэгам для редистрибьюции в BGP как Type 5 маршрут #}
+        <Rule-list>
+            <name>RM_REDESTRIBUTE_DIRECT_VRF_{{ current_vrf['name'] }}</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <descr>Redestribute Networks of {{ current_vrf['name'] }} into BGP</descr>
+                    <sregcomm-items>
+                        <noCommAttr>disabled</noCommAttr>
+                        <item-items>
+                            <Item-list>
+                                <community>regular:as2-nn2:{{ current_vrf['bgp_community']['dc1'] }}</community>
+                            </Item-list>
+                        </item-items>
+                    </sregcomm-items>
+                    <mrttag-items>
+                        <MatchRtTag-list>
+                            <tag>{{ current_vrf['bgp_community']['dc1'] | split(':') | last }}</tag>
+                        </MatchRtTag-list>
+                    </mrttag-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+
+        {# вешаем community на сети, которые анонсируем в BGP с помощью aggregate #}
+        {% if current_vrf['connected_to_fw'] is defined %}
+        {% if fw_connection is defined %}
+        <Rule-list>
+            <name>RM_SET_ATTR_TO_BGP_VRF_{{ current_vrf['name'] }}</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <descr>Set BGP attributes for networks of vrf {{ current_vrf['name'] }}</descr>
+                    <sregcomm-items>
+                        <additive>enabled</additive>
+                        <noCommAttr>disabled</noCommAttr>
+                        <item-items>
+                            <Item-list>
+                                <community>regular:as2-nn2:{{ current_vrf['bgp_community']['dc1'] }}</community>
+                            </Item-list>
+                        </item-items>
+                    </sregcomm-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+        {% endif %}
+        {% endif %}
+        {% endfor %}
+
+        {% if fw_connection is defined %}
+        <Rule-list>
+            <name>RM_FROM-FW</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <setaspathlastas-items>
+                        <lastas>3</lastas>
+                    </setaspathlastas-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+        {% endif %}
+        {# route-map для сетей, которые мы будем отправлять в fw #}
+        {% for current_vrf in vrfs %}
+        {% if current_vrf['connected_to_fw'] is defined %}
+        {% if fw_connection is defined %}
+        <Rule-list>
+            <name>RM_EXPORT_TO_FW_VRF_{{ current_vrf['name'] }}</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <mregcomm-items>
+                        <rsregCommAtt-items>
+                            <RsRegCommAtt-list>
+                                <tDn>/System/rpm-items/rtregcom-items/Rule-list[name='CML_VRF_{{ current_vrf['name']}}']
+                                </tDn>
+                            </RsRegCommAtt-list>
+                        </rsregCommAtt-items>
+                    </mregcomm-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+        {% endif %}
+        {% endif %}
+        {% endfor %}
+        {# стандартный route-map, который блокирует всё #}
+        {% if fw_connection is defined %}
+        <Rule-list>
+            <name>RM_DENY-ALL</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>deny</action>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+        {% endif %}
+    </rtmap-items>
+    {# community acl #}
+    <rtregcom-items operation='replace'>
+        {% for current_vrf in vrfs %}
+        {% if current_vrf['connected_to_fw'] is defined %}
+        {% if fw_connection is defined %}
+        <Rule-list>
+            <name>CML_VRF_{{ current_vrf['name'] }}</name>
+            <ent-items>
+                {% set community_list_count = namespace(value=5) %}
+                {% for community in current_vrf['bgp_community'].values() %}
+                <Entry-list>
+                    <order>{{ community_list_count.value }}</order>
+                    {% set community_list_count.value = community_list_count.value + 5 %}
+                    <action>permit</action>
+                    <item-items>
+                        <Item-list>
+                            <community>regular:as2-nn2:{{ community }}</community>
+                        </Item-list>
+                    </item-items>
+                </Entry-list>
+                {% endfor %}
+            </ent-items>
+        </Rule-list>
+        {% endif %}
+        {% endif %}
+        {% endfor %}
+    </rtregcom-items>
+</rpm-items>

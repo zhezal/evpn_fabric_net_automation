@@ -1,0 +1,69 @@
+{# xml дерево, которое описывает различные интерфейсы (eth, po, lo и.т.д.) #}
+<intf-items>
+    {# operation='replace' нельзя делать с физическими интерфейсами - иначе получим commit error #}
+    {# physical interfaces interfaces such as eth, te #}
+    <phys-items operation='merge'>
+        {# uplinks to leafs #}
+        {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+        <PhysIf-list>
+            <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>uplink to {{ ipv6_intf['description'] }}</descr>
+            <layer>Layer3</layer>
+            <mtu>{{ uplink_interfaces_to_leafs['mtu'] }}</mtu>
+            <userCfgdFlags>admin_layer,admin_mtu,admin_state</userCfgdFlags>
+            <multisiteiftracking-items>
+                <tracking>fabric</tracking>
+            </multisiteiftracking-items>
+        </PhysIf-list>
+        {% endfor %}
+        {# uplinks to core switches #}
+        {% for intf_to_core in uplinks_to_core %}
+        <PhysIf-list>
+            <id>{{ intf_to_core['intf'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>uplink to {{ intf_to_core['description'] }}</descr>
+            <layer>Layer3</layer>
+            <mtu>{{ uplink_interfaces_to_core['mtu'] }}</mtu>
+            <userCfgdFlags>admin_layer,admin_mtu,admin_state</userCfgdFlags>
+            <multisiteiftracking-items>
+                <tracking>dci</tracking>
+            </multisiteiftracking-items>
+        </PhysIf-list>
+        {% endfor %}
+    </phys-items>
+    {# loopbacks #}
+    <lb-items operation='replace'>
+        {% for lo_intf_type in current_netdev_loopbacks %}
+        <LbRtdIf-list>
+            <id>lo{{ current_netdev_loopbacks[lo_intf_type]['index'] }}</id>
+            <adminSt>up</adminSt>
+            {% if lo_intf_type == 'pip' %}
+            <descr>RTID{{ current_netdev_loopbacks[lo_intf_type]['index'] }} *** PIP</descr>
+            {% elif lo_intf_type == 'pip_second' %}
+            <descr>RTID{{ current_netdev_loopbacks[lo_intf_type]['index'] }} *** PIP</descr>
+            {% elif lo_intf_type == 'multisite_anycast' %}
+            <descr>RTID{{ current_netdev_loopbacks[lo_intf_type]['index'] }} *** EVPN MULTISITE ANYCAST</descr>
+            {% endif %}
+        </LbRtdIf-list>
+        {% endfor %}
+    </lb-items>
+    {# Users SVI interfaces #}
+    <svi-items operation='replace'>
+        <If-list>
+            <id>vlan1</id>
+            {# <adminSt>down</adminSt> #}
+        </If-list>
+        {% for vrf in vrfs %}
+        <If-list>
+            <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>{{ vrf['description'] }}</descr>
+            <mtu>9216</mtu>
+            <rtvrfMbr-items>
+                <tDn>/System/inst-items/Inst-list[name='{{ vrf['name'] }}']</tDn>
+            </rtvrfMbr-items>
+        </If-list>
+        {% endfor %}
+    </svi-items>
+</intf-items>

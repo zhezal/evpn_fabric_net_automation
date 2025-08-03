@@ -1,0 +1,57 @@
+<rpm-items>
+    <rtmap-items operation='replace'>
+        <Rule-list>
+            <name>RM_REDESTRIBUTE_LOOPBACK_TO_BGP</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <descr>redistribute loopback interfaces to BGP by tag</descr>
+                    <mrttag-items>
+                        <MatchRtTag-list>
+                            <tag>{{ current_netdev_loopbacks['pip']['tag'] }}</tag>
+                        </MatchRtTag-list>
+                    </mrttag-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+        <Rule-list>
+            <name>RM_ADVERTISE-TO-CORE</name>
+            <ent-items>
+                <Entry-list>
+                    <order>10</order>
+                    <action>permit</action>
+                    <mrtdst-items>
+                        <rsrtDstAtt-items>
+                            <RsRtDstAtt-list>
+                                <tDn>/System/rpm-items/pfxlistv4-items/RuleV4-list[name='PFL_LOOPBACKS']</tDn>
+                            </RsRtDstAtt-list>
+                        </rsrtDstAtt-items>
+                    </mrtdst-items>
+                </Entry-list>
+            </ent-items>
+        </Rule-list>
+    </rtmap-items>
+    {# prefix lists #}
+    <pfxlistv4-items>
+        <RuleV4-list>
+            <name>PFL_LOOPBACKS</name>
+            <ent-items>
+                {% set prefix_list_count = namespace(value=5) %}
+                {% for loopback_type in current_netdev_loopbacks %}
+                <Entry-list>
+                    <order>{{ prefix_list_count.value }}</order>
+                    {% set prefix_list_count.value = prefix_list_count.value + 5 %}
+                    <action>permit</action>
+                    <criteria>exact</criteria>
+                    <fromPfxLen>0</fromPfxLen>
+                    {% if loopback_type in ['pip', 'pip_second', 'multisite_anycast'] %}
+                    <pfx>{{ current_netdev_loopbacks[loopback_type]['address'] }}</pfx>
+                    {% endif %}
+                    <toPfxLen>0</toPfxLen>
+                </Entry-list>
+                {% endfor %}
+            </ent-items>
+        </RuleV4-list>
+    </pfxlistv4-items>
+</rpm-items>

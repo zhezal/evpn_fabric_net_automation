@@ -1,0 +1,17 @@
+<hmm-items>
+    <fwdinst-items>
+        <amac>{{ fabric_anycast_gateway_mac }}</amac>
+        {% for network_object in network_objects %}
+        {% if network_object['svi'] is defined %}
+        {% if network_object['svi']['anycast_gateway'] == true %}
+        <if-items>
+            <FwdIf-list>
+                <id>vlan{{ network_object['vlan']['id'] }}</id>
+                <mode>anycastGW</mode>
+            </FwdIf-list>
+        </if-items>
+        {% endif %}
+        {% endif %}
+        {% endfor %}
+    </fwdinst-items>
+</hmm-items>

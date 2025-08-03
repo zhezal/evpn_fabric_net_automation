@@ -1,0 +1,19 @@
+<ipv6-items>
+    <inst-items>
+        <dom-items>
+            <Dom-list>
+                <name>default</name>
+                <if-items operation='replace'>
+                    {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+                    <If-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        <autoconfig>disabled</autoconfig>
+                        <llAddrUseBia>enabled</llAddrUseBia>
+                        <useLinkLocalAddr>enabled</useLinkLocalAddr>
+                    </If-list>
+                    {% endfor %}
+                </if-items>
+            </Dom-list>
+        </dom-items>
+    </inst-items>
+</ipv6-items>

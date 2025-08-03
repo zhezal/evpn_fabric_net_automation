@@ -1,0 +1,190 @@
+{% if fw_connection is defined %}
+{# создаем список allowed vlans для fw trunk uplinks #}
+{% set allowed_vlans_list = [] %}
+{% for fw_name in fw_connection %}
+{% for vrf in fw_connection[fw_name] %}
+{{ allowed_vlans_list.append(fw_connection[fw_name][vrf]['vlan_id']) }}
+{% endfor %}
+{% endfor %}
+{% endif %}
+
+{# xml дерево, которое описывает различные интерфейсы (eth, po, lo и.т.д.) #}
+<intf-items>
+    {# port-channel interfaces #}
+    <aggr-items>
+        {# vpc peer-link port-channel interface #}
+        <AggrIf-list>
+            <id>po{{ vpc['peer_link']['port_channel']['index'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>{{ vpc['peer_link']['port_channel']['description'] }}</descr>
+            <layer>Layer2</layer>
+            <mode>trunk</mode>
+            <trunkVlans>1-4094</trunkVlans>
+            <pcMode>active</pcMode>
+            <userCfgdFlags>admin_layer,admin_state</userCfgdFlags>
+            <rsmbrIfs-items>
+                {% for vpc_peer_link_po_member in vpc['peer_link']['port_channel']['members'] %}
+                <RsMbrIfs-list>
+                    <tDn>/System/intf-items/phys-items/PhysIf-list[id='{{ vpc_peer_link_po_member['type'] + vpc_peer_link_po_member['index'] }}']</tDn>
+                </RsMbrIfs-list>
+                {% endfor %}
+            </rsmbrIfs-items>
+        </AggrIf-list>
+        {% if fw_connection is defined %}
+        {% for fw_name in fw_connection %}
+        {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+        {% for connection in firewalls[fw_name]['interfaces'] %}
+        <AggrIf-list>
+            <id>po{{ connection['aggregation']['lacp']['po_index'] }}</id>
+            <descr>Uplink to {{ fw_name }}</descr>
+            <layer>Layer2</layer>
+            <pcMode>active</pcMode>
+            <mode>{{ connection['type'] }}</mode>
+            <trunkVlans>{{ allowed_vlans_list | sort | join(',') }}</trunkVlans>
+            <userCfgdFlags>admin_layer,admin_state</userCfgdFlags>
+            <rsmbrIfs-items>
+                {% for intf in connection['physical_interfaces_to_fw'] %}
+                <RsMbrIfs-list>
+                    <tDn>/System/intf-items/phys-items/PhysIf-list[id='{{ intf }}']</tDn>
+                </RsMbrIfs-list>
+                {% endfor %}
+            </rsmbrIfs-items>
+        </AggrIf-list>
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+    </aggr-items>
+    {# physical interfaces such as eth #}
+    <phys-items>
+        {# port-channel members of peer-link interface #}
+        {% for vpc_peer_link_member in vpc['peer_link']['port_channel']['members'] %}
+        <PhysIf-list>
+            <id>{{ vpc_peer_link_member['type'] + vpc_peer_link_member['index'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>{{ vpc_peer_link_member['description'] + vpc['peer_link']['port_channel']['index'] | string }}</descr>
+            <layer>Layer2</layer>
+            <mode>trunk</mode>
+            <trunkVlans>1-4094</trunkVlans>
+            <userCfgdFlags>admin_layer,admin_state</userCfgdFlags>
+        </PhysIf-list>
+        {% endfor %}
+
+        {# vpc peer-keepalive-link interface #}
+        <PhysIf-list>
+            <id>{{ vpc['peer_keepalive_link']['interface']['type'] + vpc['peer_keepalive_link']['interface']['index'] }}
+            </id>
+            <adminSt>up</adminSt>
+            <descr>{{ vpc['peer_keepalive_link']['interface']['description'] }}</descr>
+            <layer>Layer3</layer>
+            <userCfgdFlags>admin_layer,admin_state</userCfgdFlags>
+            <rtvrfMbr-items>
+                <tDn>/System/inst-items/Inst-list[name='{{ vpc['peer_keepalive_link']['vrf']['name'] }}']</tDn>
+            </rtvrfMbr-items>
+        </PhysIf-list>
+
+        {# uplinks to spines #}
+        {% for ipv6_intf in uplink_interfaces_to_spines['interfaces'] %}
+        <PhysIf-list>
+            <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>uplink to {{ ipv6_intf['description'] }}</descr>
+            <layer>Layer3</layer>
+            <mtu>{{ uplink_interfaces_to_spines['mtu'] }}</mtu>
+            <userCfgdFlags>admin_layer,admin_mtu,admin_state</userCfgdFlags>
+        </PhysIf-list>
+        {% endfor %}
+
+        {% if fw_connection is defined %}
+        {% for fw_name in fw_connection %}
+        {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+        {% for connection in firewalls[fw_name]['interfaces'] %}
+        {% for intf in connection['physical_interfaces_to_fw'] %}
+        <PhysIf-list>
+            <id>{{ intf }}</id>
+            <adminSt>up</adminSt>
+            <descr>Uplink to {{ fw_name }} *** Member of Po{{ connection['aggregation']['lacp']['po_index'] }}
+            </descr>
+            <layer>Layer2</layer>
+            <mode>{{ connection['type'] }}</mode>
+            <trunkVlans>{{ allowed_vlans_list | sort | join(',') }}</trunkVlans>
+            <userCfgdFlags>admin_layer,admin_state</userCfgdFlags>
+        </PhysIf-list>
+        {% endfor %}
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+    </phys-items>
+
+    {# loopbacks #}
+    <lb-items operation='replace'>
+        {% for lo_intf_type in current_netdev_loopbacks %}
+        <LbRtdIf-list>
+            <id>lo{{ current_netdev_loopbacks[lo_intf_type]['index'] }}</id>
+            <adminSt>up</adminSt>
+            {% if lo_intf_type == 'pip' %}
+            <descr>RTID{{ current_netdev_loopbacks[lo_intf_type]['index'] }} *** PIP</descr>
+            {% elif lo_intf_type == 'anycast' %}
+            <descr>RTID{{ current_netdev_loopbacks[lo_intf_type]['index'] }} *** ANYCAST</descr>
+            {% endif %}
+        </LbRtdIf-list>
+        {% endfor %}
+    </lb-items>
+
+    {# Users SVI interfaces #}
+    <svi-items operation='replace'>
+        <If-list>
+            <id>vlan1</id>
+            {# <adminSt>down</adminSt> #}
+        </If-list>
+        {% for network_object in network_objects %}
+        {% if network_object['svi'] is defined %}
+        <If-list>
+            <id>vlan{{ network_object['vlan']['id'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>{{ network_object['svi']['description'] }}</descr>
+            <mtu>{{ network_object['svi']['mtu'] }}</mtu>
+            {% for vrf in vrfs %}
+            {% if vrf['name'] == network_object['svi']['vrf'] %}
+            <rtvrfMbr-items>
+                <tDn>/System/inst-items/Inst-list[name='{{ network_object['svi']['vrf'] }}']</tDn>
+            </rtvrfMbr-items>
+            {% endif %}
+            {% endfor %}
+        </If-list>
+        {% endif %}
+        {% endfor %}
+        {% for vrf in vrfs %}
+        <If-list>
+            <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>{{ vrf['description'] }}</descr>
+            <mtu>9216</mtu>
+            <rtvrfMbr-items>
+                <tDn>/System/inst-items/Inst-list[name='{{ vrf['name'] }}']</tDn>
+            </rtvrfMbr-items>
+        </If-list>
+
+        {# bgp_uplinks with FW #}
+        {% if fw_connection is defined %}
+        {% for fw_name in fw_connection %}
+        {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+        {% for vrf_for_fw in fw_connection[fw_name] %}
+        {% if fw_connection[fw_name][vrf_for_fw]['vrf_name'] == vrf['name'] %}
+        <If-list>
+            <id>vlan{{ fw_connection[fw_name][vrf_for_fw]['vlan_id'] }}</id>
+            <adminSt>up</adminSt>
+            <descr>BGP Uplink with {{ fw_name }} in VRF {{ vrf['name'] }}</descr>
+            <rtvrfMbr-items>
+                <tDn>/System/inst-items/Inst-list[name='{{ vrf['name'] }}']</tDn>
+            </rtvrfMbr-items>
+        </If-list>
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+    </svi-items>
+</intf-items>

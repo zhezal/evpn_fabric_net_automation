@@ -1,0 +1,136 @@
+<ipv4-items>
+    <inst-items>
+        {# cli команда no ip source-route, выключена для безопасноти #}
+        <sourceRoute>disabled</sourceRoute>
+        <dom-items operation='replace'>
+            {# ipv4 address for mgmt-interface #}
+            <Dom-list>
+                <name>management</name>
+                <rt-items>
+                    {# routes in vrf management #}
+                    <Route-list>
+                        <prefix>0.0.0.0/0</prefix>
+                        <nh-items>
+                            <Nexthop-list>
+                                <nhIf>unspecified</nhIf>
+                                <nhAddr>{{ management['gateway'] }}/32</nhAddr>
+                                <nhVrf>management</nhVrf>
+                                <object>0</object>
+                                <pref>0</pref>
+                                <tag>0</tag>
+                            </Nexthop-list>
+                        </nh-items>
+                    </Route-list>
+                </rt-items>
+                <if-items>
+                    <If-list>
+                        <id>mgmt0</id>
+                        <addr-items>
+                            <Addr-list>
+                                <addr>{{ ansible_host }}/{{ management['prefix_length'] }}</addr>
+                                <pref>0</pref>
+                                <tag>0</tag>
+                                <type>primary</type>
+                            </Addr-list>
+                        </addr-items>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            {# ipv4 address for vpc-peer-keepalive interface #}
+            <Dom-list>
+                <name>{{ vpc['peer_keepalive_link']['vrf']['name'] }}</name>
+                <if-items>
+                    <If-list>
+                        <id>{{ vpc['peer_keepalive_link']['interface']['type'] +
+                            vpc['peer_keepalive_link']['interface']['index'] }}</id>
+                        <addr-items>
+                            <Addr-list>
+                                <addr>{{ vpc_current_leaf['peer_keepalive_link']['our_ipv4_address'] }}</addr>
+                                <pref>0</pref>
+                                <tag>0</tag>
+                                <type>primary</type>
+                            </Addr-list>
+                        </addr-items>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            <Dom-list>
+                <name>default</name>
+                <if-items>
+                    {# enable ipv4 forward for ipv6 uplink interfaces #}
+                    {% for ipv6_intf in uplink_interfaces_to_spines['interfaces'] %}
+                    <If-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        <forward>enabled</forward>
+                    </If-list>
+                    {% endfor %}
+                    {# ipv4 address for loopbacks interfaces #}
+                    {% for lo_intf_type in current_netdev_loopbacks %}
+                    <If-list>
+                        <id>lo{{ current_netdev_loopbacks[lo_intf_type]['index'] }}</id>
+                        <addr-items>
+                            <Addr-list>
+                                <addr>{{ current_netdev_loopbacks[lo_intf_type]['address'] }}</addr>
+                                <pref>0</pref>
+                                <tag>{{ current_netdev_loopbacks[lo_intf_type]['tag'] }}</tag>
+                                <type>primary</type>
+                            </Addr-list>
+                        </addr-items>
+                    </If-list>
+                    {% endfor %}
+                </if-items>
+            </Dom-list>
+            {% for vrf in vrfs %}
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                <if-items>
+                    {% for network_object in network_objects %}
+                    {% if network_object['svi'] is defined %}
+                    {% if vrf['name'] == network_object['svi']['vrf'] %}
+                    <If-list>
+                        <id>vlan{{ network_object['vlan']['id'] }}</id>
+                        <addr-items>
+                            <Addr-list>
+                                <addr>{{ network_object['svi']['gateway_ipv4_address'] }}</addr>
+                                <pref>0</pref>
+                                <tag>{{ vrf['bgp_community']['dc1'] | split(':') | last }}</tag>
+                                <type>primary</type>
+                            </Addr-list>
+                        </addr-items>
+                    </If-list>
+                    {% endif %}
+                    {% endif %}
+                    {% endfor %}
+                    {# for bgp_uplinks with FW #}
+                    {% if fw_connection is defined %}
+                    {% for fw_name in fw_connection %}
+                    {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+                    {% for vrf_for_fw in fw_connection[fw_name] %}
+                    {% if fw_connection[fw_name][vrf_for_fw]['vrf_name'] == vrf['name'] %}
+                    <If-list>
+                        <id>vlan{{ fw_connection[fw_name][vrf_for_fw]['vlan_id'] }}</id>
+                        <addr-items>
+                            <Addr-list>
+                                <addr>{{ fw_connection[fw_name][vrf_for_fw]['leaf_to_fw_address'] }}</addr>
+                                <pref>0</pref>
+                                <tag>0</tag>
+                                <type>primary</type>
+                            </Addr-list>
+                        </addr-items>
+                    </If-list>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {# L3 TECHNO VNI #}
+                    <If-list>
+                        <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+                        <forward>enabled</forward>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            {% endfor %}
+        </dom-items>
+    </inst-items>
+</ipv4-items>

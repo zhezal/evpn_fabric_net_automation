@@ -1,0 +1,9 @@
+{% if 'ngoam' in features %}
+<ngoam-items>
+    <loopdetection-items>
+        <enable>true</enable>
+        <periodicProbeInterval>{{ ngoam['loop_prevention']['probe_interval'] }}</periodicProbeInterval>
+        <portRecoveryInterval>{{ ngoam['loop_prevention']['recovery_interval'] }}</portRecoveryInterval>
+    </loopdetection-items>
+</ngoam-items>
+{% endif %}

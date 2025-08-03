@@ -1,0 +1,41 @@
+<nd-items>
+    <inst-items>
+        <dom-items>
+            <Dom-list>
+                <name>default</name>
+                <if-items>
+                    {# ipv6 neighbor discovery for ipv6 uplinks to spines #}
+                    {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+                    <If-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        <ctrl></ctrl>
+                        <defaultRaLifetime>disabled</defaultRaLifetime>
+                        <raIntvl>{{ uplink_interfaces_to_leafs['ipv6_nd_ra']['interval'] }}</raIntvl>
+                        <raIntvlMin>{{ uplink_interfaces_to_leafs['ipv6_nd_ra']['min'] }}</raIntvlMin>
+                        <raLifetime>{{ uplink_interfaces_to_leafs['ipv6_nd_ra']['lifetime'] }}</raLifetime>
+                    </If-list>
+                    {% endfor %}
+                    {# ipv4 interfaces to core switches #}
+                    {% for intf_to_core in uplinks_to_core %}
+                    <If-list>
+                        <id>{{ intf_to_core['intf'] }}</id>
+                        <ctrl></ctrl>
+                    </If-list>
+                    {% endfor %}
+                </if-items>
+            </Dom-list>
+            {% for vrf in vrfs %}
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                <if-items>
+                    {# L3 TECHNO VNI #}
+                    <If-list>
+                        <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+                        <ctrl></ctrl>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            {% endfor %}
+        </dom-items>
+    </inst-items>
+</nd-items>

@@ -1,0 +1,20 @@
+---
+
+# Делаем отмену отправленного confirmed commit до финального commit
+- name: Cancel an ongoing confirmed commit
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks:
+
+    # Выполняем отмену отправленного confirmed commit до финального commit
+    - name: Cancel an ongoing confirmed commit
+      ansible.netcommon.netconf_rpc:
+        rpc: cancel-commit
+        xmlns: urn:ietf:params:xml:ns:netconf:base:1.0
+        content: <persist-id>ID65101</persist-id>
+    
+    # Сбрасываем незакомиченные изменения
+    - name: Discard uncommited changes after cancel an ongoing confirmed commit
+      ansible.netcommon.netconf_rpc:
+        rpc: discard-changes

@@ -1,0 +1,12 @@
+{# xml дерево, которое описывает настройки платформы сетевого устройства #}
+<pltfm-items>
+    <pclb-items>
+        {# метод балансировки Port-Channel интерфейсов #}
+        <concatenation>disable</concatenation>
+        <encapsulation>disable</encapsulation>
+        <fex>false</fex>
+        <loadBalanceAlgo>{{ port_channel_load_balance_method }}</loadBalanceAlgo>
+        <rotate>0</rotate>
+        <symmetry>disable</symmetry>
+    </pclb-items>
+</pltfm-items>

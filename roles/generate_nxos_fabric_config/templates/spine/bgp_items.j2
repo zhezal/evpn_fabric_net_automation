@@ -1,0 +1,213 @@
+<bgp-items>
+  <inst-items>
+    <asn>{{ bgp['asn'] }}</asn>
+    <dom-items operation='replace'>
+      <Dom-list>
+        <name>default</name>
+        {# <clusterId>{{ bgp['asn'] }}</clusterId> #}
+        <rtrId>{{ current_netdev_loopbacks['pip']['address'] | split('/') | first }}</rtrId>
+        <rtrIdAuto>disabled</rtrIdAuto>
+        {# <pathctrl-items>
+          {% for bestpath_feature in bgp['bestpath_features'] %}
+          {% if 'always-compare-med' in bestpath_feature %}
+          <alwaysCompMed>enabled</alwaysCompMed>
+          {% endif %}
+          {% if 'as-path multipath-relax' in bestpath_feature %}
+          <asPathMultipathRelax>enabled</asPathMultipathRelax>
+          {% endif %}
+          {% endfor %}
+        </pathctrl-items> #}
+        <af-items>
+          <DomAf-list>
+            <type>ipv4-ucast</type>
+            <maxEcmp>{{ bgp['afi']['ipv4_unicast']['maximum_paths']['ibgp'] }}</maxEcmp>
+            <maxExtEcmp>{{ bgp['afi']['ipv4_unicast']['maximum_paths']['ebgp'] }}</maxExtEcmp>
+            <interleak-items>
+              <InterLeakP-list>
+                <proto>direct</proto>
+                <inst>none</inst>
+                <rtMap>RM_REDESTRIBUTE_LOOPBACK_TO_BGP</rtMap>
+              </InterLeakP-list>
+            </interleak-items>
+          </DomAf-list>
+          <DomAf-list>
+            <type>l2vpn-evpn</type>
+            <maxEcmp>64</maxEcmp>
+            <maxExtEcmp>64</maxExtEcmp>
+          </DomAf-list>
+        </af-items>
+        <peercont-items>
+          {% for bgp_template in bgp['templates'] %}
+
+          {# BGP template для underlay bgp соседей #}
+          {% if bgp_template == 'underlay' %}
+          {% for underlay_template in bgp['templates'][bgp_template] %}
+          <PeerCont-list>
+            <name>{{ underlay_template.get('name') }}</name>
+            <bfdType>none</bfdType>
+            <ctrl>bfd</ctrl>
+            <desc>{{ underlay_template.get('description') }}</desc>
+            <holdIntvl>{{ underlay_template.get('timers').get('hold') }}</holdIntvl>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <kaIntvl>{{ underlay_template.get('timers').get('hello') }}</kaIntvl>
+            {% if underlay_template.get('log_neighbor_changes') == true %}
+            <logNbrChgs>enable</logNbrChgs>
+            {% endif %}
+            {% if underlay_template.get('low_memory_exempt') == true %}
+            <lowMemExempt>enabled</lowMemExempt>
+            {% endif %}
+            <af-items>
+              <PeerAf-list>
+                <type>ipv4-ucast</type>
+              </PeerAf-list>
+            </af-items>
+            <localasn-items>
+              <asnPropagate>replace-as</asnPropagate>
+              <localAsn>{{ bgp['asn'] }}.100</localAsn>
+            </localasn-items>
+          </PeerCont-list>
+          {% endfor %}
+          {% endif %}
+
+          {# BGP template для overlay bgp соседей #}
+          {% if bgp_template == 'overlay' %}
+          {% for overlay_template in bgp['templates'][bgp_template] %}
+          <PeerCont-list>
+            <name>{{ overlay_template.get('name') }}</name>
+            <asn>{{ overlay_template.get('remote_as') }}</asn>
+            <asnType>none</asnType>
+            {% if overlay_template.get('name') == 'BGP-TMPL_FABRIC-OVERLAY'%}
+            <connMode>passive</connMode>
+            {% endif %}
+            <srcIf>lo0</srcIf>
+            <desc>{{ overlay_template.get('description') }}</desc>
+            <holdIntvl>{{ overlay_template.get('timers').get('hold') }}</holdIntvl>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <kaIntvl>{{ overlay_template.get('timers').get('hello') }}</kaIntvl>
+            {% if overlay_template.get('log_neighbor_changes') == true %}
+            <logNbrChgs>enable</logNbrChgs>
+            {% endif %}
+            {% if overlay_template.get('low_memory_exempt') == true %}
+            <lowMemExempt>enabled</lowMemExempt>
+            {% endif %}
+            <af-items>
+              <PeerAf-list>
+                <type>l2vpn-evpn</type>
+                <ctrl>rr-client</ctrl>
+                <inheritContPeerPolicyCtrl></inheritContPeerPolicyCtrl>
+                <sendComExt>enabled</sendComExt>
+                <sendComStd>enabled</sendComStd>
+              </PeerAf-list>
+            </af-items>
+          </PeerCont-list>
+          {% endfor %}
+          {% endif %}
+
+          {# BGP template для multisite bgp соседей #}
+          {% if bgp_template == 'multisite' %}
+          {% for multisite_template in bgp['templates'][bgp_template] %}
+          <PeerCont-list>
+            <name>{{ multisite_template.get('name') }}</name>
+            <asn>{{ multisite_template.get('remote_as') }}</asn>
+            <asnType>none</asnType>
+            <bfdType>none</bfdType>
+            <ctrl>bfd</ctrl>
+            <peerType>fabric-external</peerType>
+            <srcIf>lo0</srcIf>
+            <ttl>{{ multisite_template.get('ebgp_multihop_ttl') }}</ttl>
+            <desc>{{ multisite_template.get('description') }}</desc>
+            <holdIntvl>{{ multisite_template.get('timers').get('hold') }}</holdIntvl>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <kaIntvl>{{ multisite_template.get('timers').get('hello') }}</kaIntvl>
+            {% if multisite_template.get('log_neighbor_changes') == true %}
+            <logNbrChgs>enable</logNbrChgs>
+            {% endif %}
+            {% if multisite_template.get('low_memory_exempt') == true %}
+            <lowMemExempt>enabled</lowMemExempt>
+            {% endif %}
+            <af-items>
+              <PeerAf-list>
+                <type>l2vpn-evpn</type>
+                <inheritContPeerPolicyCtrl></inheritContPeerPolicyCtrl>
+                {% if multisite_template['afi']['l2vpn_evpn']['rewrite_evpn_rt_asn'] == true %}
+                <rewriteRtAsn>enabled</rewriteRtAsn>
+                {% endif %}
+                <sendComExt>enabled</sendComExt>
+                <sendComStd>enabled</sendComStd>
+              </PeerAf-list>
+            </af-items>
+          </PeerCont-list>
+          {% endfor %}
+          {% endif %}
+          {% endfor %}
+        </peercont-items>
+        <peerif-items>
+          {# eBGP underlay RFC5549 neighbors #}
+          {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+          {% set iteration_number = loop.index %}
+          <PeerIf-list>
+            <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+            {% for leaf in groups['leafs'] %}
+            {% if hostvars[leaf]['id'] == iteration_number %}
+            <asn>{{ bgp['asn'] }}.{{ hostvars[leaf]['id'] + 10 }}</asn>
+            {% endif %}
+            {% endfor %}
+            <asnType>none</asnType>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <name>{{ ipv6_intf['description'] }} UNDERLAY eBGP RFC5549</name>
+            <peerImp>BGP-TMPL_FABRIC-UNDERLAY</peerImp>
+          </PeerIf-list>
+          {% endfor %}
+        </peerif-items>
+        {# iBGP evpn overlay neighbors leaf коммутаторами #}
+        <peer-items>
+          {% for leaf in groups['leafs'] %}
+          <Peer-list>
+            <addr>{{ hostvars[leaf]['current_netdev_loopbacks']['pip']['address'] | split('/') | first }}</addr>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <name>{{ hostvars[leaf].inventory_hostname }} OVERLAY EVPN-BGP</name>
+            <peerImp>BGP-TMPL_FABRIC-OVERLAY</peerImp>
+          </Peer-list>
+          {% endfor %}
+
+          {# eBGP with core switches #}
+          {% for intf_to_core in uplinks_to_core %}
+          <Peer-list>
+            <addr>{{ intf_to_core['peer_ipv4_address'] | split('/') | first }}</addr>
+            <bfdType>none</bfdType>
+            <ctrl>bfd</ctrl>
+            <asn>{{ intf_to_core['peer_bgp_asn'] }}</asn>
+            <asnType>none</asnType>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <name>BGP with {{ intf_to_core['description'] }}</name>
+            <srcIf>{{ intf_to_core['intf'] }}</srcIf>
+            <af-items>
+              <PeerAf-list>
+                <type>ipv4-ucast</type>
+                <inheritContPeerPolicyCtrl></inheritContPeerPolicyCtrl>
+                <rtctrl-items>
+                  <RtCtrlP-list>
+                    <direction>out</direction>
+                    <rtMap>RM_ADVERTISE-TO-CORE</rtMap>
+                  </RtCtrlP-list>
+                </rtctrl-items>
+              </PeerAf-list>
+            </af-items>
+          </Peer-list>
+          {% endfor %}
+          {# eBGP peers l2vpn evpn with remote multisite #}
+          {% for multisite_dict in bgp['templates']['multisite'] %}
+          {% for multisite_bgp_peer in multisite_dict['neighbors'] %}
+          <Peer-list>
+            <addr>{{ multisite_bgp_peer['ip_address'] }}</addr>
+            <inheritContPeerCtrl></inheritContPeerCtrl>
+            <name>{{ multisite_bgp_peer['description'] }} MULTISITE EVPN-BGP</name>
+            <peerImp>{{ multisite_dict.get('name') }}</peerImp>
+          </Peer-list>
+          {% endfor %}
+          {% endfor %}
+        </peer-items>
+      </Dom-list>
+    </dom-items>
+  </inst-items>
+</bgp-items>

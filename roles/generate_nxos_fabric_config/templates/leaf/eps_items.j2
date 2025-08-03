@@ -1,0 +1,39 @@
+<eps-items>
+    <epId-items>
+        <Ep-list operation='replace'>
+            <epId>1</epId>
+            <adminSt>enabled</adminSt>
+            {% if nve['advertise_rmac'] == true %}
+            <advertiseVmac>true</advertiseVmac>
+            {% endif %}
+            <anycastIntf>{{ nve['source_anycast_intf'] }}</anycastIntf>
+            <descr>{{ nve['description'] }}</descr>
+            <hostReach>bgp</hostReach>
+            <sourceInterface>{{ nve['source_intf'] }}</sourceInterface>
+            <fabricReadyTime>{{ nve['fabric_ready_time'] }}</fabricReadyTime>
+            <nws-items>
+                <vni-items>
+                    {% for network_object in network_objects %}
+                    {% if network_object['vxlan'] is defined %}
+                    <Nw-list>
+                        <vni>{{ network_object['vxlan']['vn_segment'] }}</vni>
+                        <isLegacyMode>false</isLegacyMode>
+                        <IngRepl-items>
+                            <proto>bgp</proto>
+                        </IngRepl-items>
+                    </Nw-list>
+                    {% endif %}
+                    {% endfor %}
+                    {# L3 TECHNO VNI #}
+                    {% for vrf in vrfs %}
+                    <Nw-list>
+                        <vni>{{ vrf['vxlan']['l3_vni_id'] }}</vni>
+                        <associateVrfFlag>true</associateVrfFlag>
+                        <isLegacyMode>false</isLegacyMode>
+                    </Nw-list>
+                    {% endfor %}
+                </vni-items>
+            </nws-items>
+        </Ep-list>
+    </epId-items>
+</eps-items>

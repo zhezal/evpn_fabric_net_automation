@@ -1,0 +1,45 @@
+---
+
+- name: Preparing data and variables for working
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    # удаляем рекурсивно каталог generated_configs со старыми данными
+    - name: Recursively remove directory with old config files
+      run_once: true
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/generated_configs/"
+        state: absent
+
+      # удаляем рекурсивно каталог host_vars со старыми данными
+    - name: Recursively remove directory with old host_vars files
+      run_once: true
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/host_vars/"
+        state: absent
+
+    # запускаем python-скрипт, который создаст автомагически в host_vars YAML с переменными для каждого сетевого устройства
+    - name: Run the python script to create vars in the host_vars folder
+      ansible.builtin.script: create_host_vars.py
+      args:
+        executable: python3
+
+# добавляем в ansible переменные с описанием параметров vrf и сетей, они хранятся в отдельных файлах net_vars/vrf.yaml и net_vars/networks.yaml
+- name: Insert networks data into ansible vars
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Insert vrfs data into ansible vars
+      ansible.builtin.include_vars: net_vars/vrfs.yaml
+
+    - name: Insert networks data into ansible vars
+      ansible.builtin.include_vars: net_vars/network_objects.yaml
+
+# генерируем конфигурации с помощью ansible-ролей
+- name: Generate and Push evpn fabric config
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  roles:
+    - generate_nxos_fabric_config
+    - push_nxos_generated_config_to_candidate_config

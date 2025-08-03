@@ -1,0 +1,165 @@
+{# xml дерево, которое описывает VRF (Routing-instance) на коммутаторе #}
+<inst-items operation='replace'>
+    <Inst-list>
+        <name>default</name>
+        <adminState>admin-up</adminState>
+        <ctrlrId>0</ctrlrId>
+        <dom-items>
+            <Dom-list>
+                <name>default</name>
+            </Dom-list>
+        </dom-items>
+        <l3vni>false</l3vni>
+    </Inst-list>
+    <Inst-list>
+        <name>egress-loadbalance-resolution-</name>
+        <adminState>admin-up</adminState>
+        <ctrlrId>0</ctrlrId>
+        <descr>Internal VRF for VXLAN-EVPN Egress Load Balancing computed paths</descr>
+        <dom-items>
+            <Dom-list>
+                <name>egress-loadbalance-resolution-</name>
+            </Dom-list>
+        </dom-items>
+        <l3vni>false</l3vni>
+    </Inst-list>
+    <Inst-list>
+        <name>management</name>
+        <adminState>admin-up</adminState>
+        <ctrlrId>0</ctrlrId>
+        <dom-items>
+            <Dom-list>
+                <name>management</name>
+            </Dom-list>
+        </dom-items>
+        <l3vni>false</l3vni>
+        <rsvrfMbr-items>
+            <RsVrfMbr-list>
+                <tDn>/System/mgmt-items/MgmtIf-list[id='mgmt0']</tDn>
+            </RsVrfMbr-list>
+        </rsvrfMbr-items>
+    </Inst-list>
+    {# VRF для vpc peer-keepalive link #}
+    <Inst-list>
+        <name>{{ vpc['peer_keepalive_link']['vrf']['name'] }}</name>
+        <descr>{{ vpc['peer_keepalive_link']['vrf']['description'] }}</descr>
+        <dom-items>
+            <Dom-list>
+                <name>{{ vpc['peer_keepalive_link']['vrf']['name'] }}</name>
+                <af-items>
+                    <DomAf-list>
+                        <type>ipv4-ucast</type>
+                    </DomAf-list>
+                </af-items>
+            </Dom-list>
+        </dom-items>
+        <rsvrfMbr-items>
+            <RsVrfMbr-list>
+                <tDn>/System/intf-items/phys-items/PhysIf-list[id='{{ vpc['peer_keepalive_link']['interface']['type'] +
+                    vpc['peer_keepalive_link']['interface']['index'] }}']</tDn>
+            </RsVrfMbr-list>
+        </rsvrfMbr-items>
+    </Inst-list>
+    {# VRF, создаваемые для пользователей #}
+    {% for vrf in vrfs %}
+    <Inst-list>
+        <name>{{ vrf['name'] }}</name>
+        <descr>{{ vrf['description'] }}</descr>
+        <encap>vxlan-{{ vrf['vxlan']['l3_vni_id'] }}</encap>
+        <l3vni>false</l3vni>
+        <dom-items operation='replace'>
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                {% if vrf['rd'] == 'auto' %}
+                <rd>rd:unknown:0:0</rd>
+                {% else %}
+                <rd>rd:ipv4-nn2:{{ vrf['rd'] }}</rd>
+                {% endif %}
+                <af-items>
+                    <DomAf-list>
+                        <type>ipv4-ucast</type>
+                        <ctrl-items>
+                            {% for target_type in vrf['afi']['ipv4_unicast'] %}
+                            <AfCtrl-list>
+                                {% if target_type == 'evpn' %}
+                                <type>l2vpn-evpn</type>
+                                {% elif target_type == 'ipv4'%}
+                                <type>ipv4-ucast</type>
+                                {% endif %}
+                                <rttp-items>
+                                    <RttP-list>
+                                        <type>export</type>
+                                        <ent-items>
+                                            <RttEntry-list>
+                                                {% if vrf['afi']['ipv4_unicast'][target_type]['rt_export'] == 'auto'%}
+                                                <rtt>route-target:unknown:0:0</rtt>
+                                                {% else %}
+                                                <rtt>route-target:as2-nn2:{{
+                                                    vrf['afi']['ipv4_unicast'][target_type]['rt_export'] }}</rtt>
+                                                {% endif %}
+                                            </RttEntry-list>
+                                        </ent-items>
+                                    </RttP-list>
+                                    <RttP-list>
+                                        <type>import</type>
+                                        <ent-items>
+                                            <RttEntry-list>
+                                                {% if vrf['afi']['ipv4_unicast'][target_type]['rt_import'] == 'auto'%}
+                                                <rtt>route-target:unknown:0:0</rtt>
+                                                {% else %}
+                                                <rtt>route-target:as2-nn2:{{
+                                                    vrf['afi']['ipv4_unicast'][target_type]['rt_import'] }}</rtt>
+                                                {% endif %}
+                                            </RttEntry-list>
+                                        </ent-items>
+                                    </RttP-list>
+                                </rttp-items>
+                            </AfCtrl-list>
+                            {% endfor %}
+                        </ctrl-items>
+                    </DomAf-list>
+                </af-items>
+            </Dom-list>
+        </dom-items>
+        <rsvrfMbr-items>
+            {% for network_object in network_objects %}
+            {% if network_object['svi'] is defined %}
+            {% if vrf['name'] == network_object['svi']['vrf'] %}
+            <RsVrfMbr-list>
+                <tDn>/System/intf-items/svi-items/If-list[id='vlan{{ network_object['vlan']['id'] }}']</tDn>
+            </RsVrfMbr-list>
+            {% endif %}
+            {% endif %}
+            {% endfor %}
+            {# l3 vni #}
+            {% set break = False %}
+            {% for vrf_name in vrfs %}
+            {% if not break %}
+            {% if vrf['name'] == vrf_name['name'] %}
+            {% if vrf_name['vxlan'].get('l3_vni_svi') %}
+            <RsVrfMbr-list>
+                <tDn>/System/intf-items/svi-items/If-list[id='vlan{{ vrf_name['vxlan']['l3_vni_svi'] }}']</tDn>
+            </RsVrfMbr-list>
+            {% endif %}
+            {% endif %}
+            {% set break = True %}
+            {% endif %}
+            {% endfor %}
+            {# uplinks for bgp connections with firewalls #}
+            {% if fw_connection is defined %}
+            {% for fw_name in fw_connection %}
+            {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+            {% for vrf_for_fw in fw_connection[fw_name] %}
+            {% if fw_connection[fw_name][vrf_for_fw]['vrf_name'] == vrf['name'] %}
+            <RsVrfMbr-list>
+                <tDn>/System/intf-items/svi-items/If-list[id='vlan{{ fw_connection[fw_name][vrf_for_fw]['vlan_id'] }}']</tDn>
+            </RsVrfMbr-list>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+        </rsvrfMbr-items>
+    </Inst-list>
+    {% endfor %}
+</inst-items>

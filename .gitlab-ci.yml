@@ -1,0 +1,123 @@
+stages:
+  - build
+  - generate_config_and_show_diff
+  - create_config_backup
+  - commit_confirmed
+  - check
+  - rollback_last_commit
+  - final_commit
+  - restore_config_from_backup
+  - copy_running_to_startup_config
+  - discard_uncommited_changes
+
+before_script:
+  - echo "$VAULT_PASS" > .vault_pass
+
+build:
+  stage: build
+  script:
+    - echo "Start to build dc net automation docker image job"
+    - docker build -t dc_net_automation .
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: on_success
+
+generate_config_and_show_diff:
+  stage: generate_config_and_show_diff
+  script:
+    - echo "Run generate candidate-config and show diff"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_generate_and_push_config_to_candidate.yml --vault-password-file .vault_pass
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: on_success
+
+create_config_backup:
+  stage: create_config_backup
+  script:
+    - echo "Create a new config snapshot befor configuration change via checkpoint feature"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_create_config_backup.yml --vault-password-file .vault_pass
+  needs:
+    - job: generate_config_and_show_diff
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+commit_confirmed:
+  stage: commit_confirmed
+  script:
+    - echo "Commit confirm candidate-config for 300 sec"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_commit_confirmed.yml --vault-password-file .vault_pass
+  needs:
+    - job: create_config_backup
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+check-leafs:
+  stage: check
+  script:
+    - echo "Сollect diagnostic information from network devices"
+    - docker run --rm dc_net_automation python3 check_dc_net_health.py -u nccadmin -p $VAULT_PASS -r leafs
+  allow_failure: true
+
+check-spines:
+  stage: check
+  script:
+    - echo "Сollect diagnostic information from network devices"
+    - docker run --rm dc_net_automation python3 check_dc_net_health.py -u nccadmin -p $VAULT_PASS -r spines
+  allow_failure: true
+
+rollback_last_commit:
+  stage: rollback_last_commit
+  script:
+    - echo "Cancel an ongoing confirmed commit"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_rollback_last_commit.yml --vault-password-file .vault_pass
+  needs:
+    - job: commit_confirmed
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  allow_failure: true
+
+commit_and_save_config:
+  stage: final_commit
+  script:
+    - echo "Final commit candidate-config"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_commit_and_save_config.yml --vault-password-file .vault_pass
+  needs:
+    - job: commit_confirmed
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+emergency_restore_config_from_backup:
+  stage: restore_config_from_backup
+  script:
+    - echo "restore_config_from_backup running-config to previous running-config state"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_emergency_restore_config_from_backup.yml --vault-password-file .vault_pass
+  needs:
+    - job: create_config_backup
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  allow_failure: true
+
+discard_uncommited_changes:
+  stage: discard_uncommited_changes
+  script:
+    - echo "discard uncommited changes in candidate config"
+    - docker run --rm dc_net_automation ansible-playbook pb_nxos_discard_uncommited_changes.yml --vault-password-file .vault_pass
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: never
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: on_success

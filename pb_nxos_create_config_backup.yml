@@ -1,0 +1,28 @@
+---
+
+# Создаем слепок конфига (checkpoint) на nxos устройствах
+- name: Create a new config snapshot befor configuration change via checkpoint feature
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks:
+
+    # Удаляем старый checkpoint перед созданием нового
+    - name: Deleting an old checkpoint before creating a new one
+      ansible.netcommon.netconf_rpc:
+        rpc: checkpoint
+        xmlns: "http://cisco.com/ns/yang/cisco-nx-os-device"
+        content: |
+          <action>delete</action>
+          <name>before_changing_config</name>
+      ignore_errors: yes
+
+    # Создаем новый checkpoint перед изменением конфигурации
+    - name: Create a new checkpoint befor configuration change
+      ansible.netcommon.netconf_rpc:
+        rpc: checkpoint
+        xmlns: "http://cisco.com/ns/yang/cisco-nx-os-device"
+        content: |
+          <action>create</action>
+          <name>before_changing_config</name>
+          <description>The checkpoint was made by the ansible before changing the configuration</description>

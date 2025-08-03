@@ -1,0 +1,41 @@
+{% if 'bfd' in features %}
+<bfd-items>
+    <inst-items>
+        <if-items>
+            {# bfd for ipv6 interfaces #}
+            {% for ipv6_intf in uplink_interfaces_to_spines['interfaces'] %}
+            <If-list>
+                <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                <af-items>
+                    <IfAf-list>
+                        <type>ipv6</type>
+                        <ifka-items>
+                            <detectMult>{{ uplink_interfaces_to_spines['bfd']['multiplier'] }}</detectMult>
+                            <minRxIntvl>{{ uplink_interfaces_to_spines['bfd']['min_rx'] }}</minRxIntvl>
+                            <minTxIntvl>{{ uplink_interfaces_to_spines['bfd']['interval'] }}</minTxIntvl>
+                        </ifka-items>
+                    </IfAf-list>
+                </af-items>
+            </If-list>
+            {% endfor %}
+            {# bfd внутри vrf с firewall #}
+            {% if fw_connection is defined %}
+            {% for fw_name in fw_connection %}
+            {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+            {% for vrf_for_fw in fw_connection[fw_name] %}
+            <If-list>
+                <id>vlan{{ fw_connection[fw_name][vrf_for_fw]['vlan_id'] }}</id>
+                <ifka-items>
+                    <detectMult>{{ firewalls[fw_name]['bfd']['multiplier'] }}</detectMult>
+                    <minRxIntvl>{{ firewalls[fw_name]['bfd']['min_rx'] }}</minRxIntvl>
+                    <minTxIntvl>{{ firewalls[fw_name]['bfd']['interval'] }}</minTxIntvl>
+                </ifka-items>
+            </If-list>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+        </if-items>
+    </inst-items>
+</bfd-items>
+{% endif %}

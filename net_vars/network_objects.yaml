@@ -1,0 +1,102 @@
+network_objects:
+- vlan:
+    id: 111
+    name: vlan_111_vrf_PROD
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100111
+    multisite: true
+  svi:
+    vrf: PROD
+    description: SVI111 *** VRF PROD
+    network: 192.168.111.0/24
+    gateway_ipv4_address: 192.168.111.1/24
+    mtu: 9216
+    anycast_gateway: true
+
+- vlan:
+    id: 112
+    name: vlan_112_vrf_PROD
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100112
+    multisite: true
+  svi:
+    vrf: PROD
+    description: SVI112 *** VRF PROD
+    network: 192.168.112.0/24
+    gateway_ipv4_address: 192.168.112.1/24
+    mtu: 9216
+    anycast_gateway: true
+
+- vlan:
+    id: 121
+    name: vlan_121_vrf_TEST
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100121
+    multisite: true
+  svi:
+    vrf: TEST
+    description: SVI121 *** VRF TEST
+    network: 192.168.121.0/24
+    gateway_ipv4_address: 192.168.121.1/24
+    mtu: 9216
+    anycast_gateway: true
+
+- vlan:
+    id: 122
+    name: vlan_122_vrf_TEST
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100122
+    multisite: true
+  svi:
+    vrf: TEST
+    description: SVI122 *** VRF TEST
+    network: 192.168.122.0/24
+    gateway_ipv4_address: 192.168.122.1/24
+    mtu: 9216
+    anycast_gateway: true
+
+- vlan:
+    id: 131
+    name: vlan_131_vrf_PREVIEW
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100131
+    multisite: true
+  svi:
+    vrf: PREVIEW
+    description: SVI131 *** VRF PREVIEW
+    network: 192.168.131.0/24
+    gateway_ipv4_address: 192.168.131.1/24
+    mtu: 9216
+    anycast_gateway: true
+
+- vlan:
+    id: 132
+    name: vlan_132_vrf_PREVIEW
+  vxlan:
+    rd: auto
+    rt_export: auto
+    rt_import: auto
+    vn_segment: 100132
+    multisite: true
+  svi:
+    vrf: PREVIEW
+    description: SVI132 *** VRF PREVIEW
+    network: 192.168.132.0/24
+    gateway_ipv4_address: 192.168.132.1/24
+    mtu: 9216
+    anycast_gateway: true

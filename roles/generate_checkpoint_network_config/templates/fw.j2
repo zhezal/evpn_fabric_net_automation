@@ -1,0 +1,75 @@
+{# статический 0.0.0.0/0 маршрут #}
+{# set static-route default nexthop blackhole
+set static-route default rank 255 #}
+
+{# базовая конфигурация bgp #}
+set router-id 198.18.113.1
+set as {{ bgp['asn'] }}
+set bgp ecmp on
+set bgp communities on
+
+{# конфигурация bfd #}
+set ip-reachability-detection bfd detect-multiplier 3
+set ip-reachability-detection bfd min-tx-interval 250
+set ip-reachability-detection bfd min-rx-interval 250
+
+{% for vrf_name in fw_conn_to_leafs %}
+set ip-reachability-detection bfd address {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} enable-bfd on
+set ip-reachability-detection bfd address {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} enable-bfd on
+{% endfor %}
+
+{# конфигурация route-maps #}
+{% for vrf_name in fw_conn_to_leafs %}
+{# преобразуем длинные имена vrf в короткие, потому что у CheckPoint ограничения в 16 символов #}
+{% set vrf_short_name_list = [] %}
+{% for word in vrf_name | split('-') %}
+{% set vrf_short_name_list = vrf_short_name_list.append(word | capitalize()) %}
+{% endfor %}
+{% set vrf_short_name = vrf_short_name_list | join() %}
+
+set routemap {{ vrf_short_name }}_in id 10 on
+set routemap {{ vrf_short_name }}_in id 10 allow
+set routemap {{ vrf_short_name }}_in id 10 match community {{ fw_conn_to_leafs[vrf_name]['bgp_community']['dc1'] | split(':') | last }} as {{ fw_conn_to_leafs[vrf_name]['bgp_community']['dc1'] | split(':') | first }} on
+set routemap {{ vrf_short_name }}_in id 10 match protocol bgp
+set routemap {{ vrf_short_name }}_in id 20 on
+set routemap {{ vrf_short_name }}_in id 20 allow
+set routemap {{ vrf_short_name }}_in id 20 match community {{ fw_conn_to_leafs[vrf_name]['bgp_community']['dc2'] | split(':') | last }} as {{ fw_conn_to_leafs[vrf_name]['bgp_community']['dc2'] | split(':') | first }} on
+set routemap {{ vrf_short_name }}_in id 20 match protocol bgp
+set routemap {{ vrf_short_name }}_in id 65535 on
+set routemap {{ vrf_short_name }}_in id 65535 restrict
+
+set routemap {{ vrf_short_name }}_out id 10 on
+set routemap {{ vrf_short_name }}_out id 10 allow
+
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} description "BGP with leaf switches in vrf {{ vrf_short_name }}"
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} comment "BGP with primary leaf switch in vrf {{ vrf_short_name }}"
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} multihop on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} ttl {{ bgp['multihop_ttl'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} holdtime {{ bgp['timers']['hold'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} keepalive {{ bgp['timers']['hello'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} log-state-transitions on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} log-warnings on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} peer-local-as as {{ fw_conn_to_leafs[vrf_name]['bgp_fw_as'] }} on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} peer-local-as inbound-peer-local off
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} peer-local-as outbound-local off
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} ip-reachability-detection on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} export-routemap {{ vrf_short_name }}_out preference 10 on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['primary_leaf_ipaddress'] }} import-routemap {{ vrf_short_name }}_in preference 10 on
+
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} comment "BGP with secondary leaf switch in vrf {{ vrf_short_name }}"
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} multihop on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} ttl {{ bgp['multihop_ttl'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} holdtime {{ bgp['timers']['hold'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} keepalive {{ bgp['timers']['hello'] }}
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} log-state-transitions on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} log-warnings on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} peer-local-as as {{ fw_conn_to_leafs[vrf_name]['bgp_fw_as'] }} on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} peer-local-as inbound-peer-local off
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} peer-local-as outbound-local off
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} ip-reachability-detection on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} export-routemap {{ vrf_short_name }}_out preference 10 on
+set bgp external remote-as {{ fw_conn_to_leafs[vrf_name]['leaf_bgp_local_as'] }} peer {{ fw_conn_to_leafs[vrf_name]['secondary_leaf_ipaddress'] }} import-routemap {{ vrf_short_name }}_in preference 10 on
+{% endfor %}

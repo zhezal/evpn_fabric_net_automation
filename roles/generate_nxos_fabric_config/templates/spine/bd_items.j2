@@ -1,0 +1,26 @@
+<bd-items>
+    <bd-items operation='replace'>
+        <BD-list>
+            <fabEncap>vlan-1</fabEncap>
+        </BD-list>
+        {% for network_object in network_objects %}
+        {% if network_object['vxlan'] is defined and network_object['vxlan']['multisite'] == true  %}
+        <BD-list>
+            <fabEncap>vlan-{{ network_object['vlan']['id'] }}</fabEncap>
+            <accEncap>vxlan-{{ network_object['vxlan']['vn_segment'] }}</accEncap>
+            {% if network_object['vlan']['id'] != 1 %}
+            <name>{{ network_object['vlan']['name'] }}</name>
+            {% endif %}
+        </BD-list>
+        {% endif %}
+        {% endfor %}
+        {# vlan for L3 VNI #}
+        {% for vrf in vrfs %}
+        <BD-list>
+            <fabEncap>vlan-{{ vrf['vxlan']['l3_vni_svi'] }}</fabEncap>
+            <accEncap>vxlan-{{ vrf['vxlan']['l3_vni_id'] }}</accEncap>
+            <name>L3-VNI_{{ vrf['name']}}</name>
+        </BD-list>
+        {% endfor %}
+    </bd-items>
+</bd-items>

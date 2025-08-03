@@ -1,0 +1,20 @@
+---
+
+# подготавливаем host_vars переменные для работы
+- name: Preparing data and variables for working
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    # запускаем python-скрипт, который создаст автомагически в host_vars YAML с переменными для каждого сетевого устройства
+    - name: Run the python script to create vars in the host_vars folder
+      ansible.builtin.script: create_host_vars.py
+      args:
+        executable: python3
+
+# генерируем конфигурации с помощью ansible-ролей
+- name: Generate firewall network config
+  hosts: firewalls
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  roles:
+    - generate_checkpoint_network_config

@@ -1,0 +1,23 @@
+<dns-items>
+    <adminSt>enabled</adminSt>
+    <prof-items operation='replace'>
+        <Prof-list>
+            <name>default</name>
+            <vrf-items>
+                <Vrf-list>
+                    <name>management</name>
+                    <prov-items>
+                        {% for dns_server in dns['servers'] %}
+                        <Provider-list>
+                            <addr>{{ dns_server }}</addr>
+                        </Provider-list>
+                        {% endfor %}
+                    </prov-items>
+                </Vrf-list>
+            </vrf-items>
+            <dom-items>
+                <name>{{ dns['domain'] }}</name>
+            </dom-items>
+        </Prof-list>
+    </prof-items>
+</dns-items>

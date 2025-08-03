@@ -1,0 +1,22 @@
+---
+
+# Делаем сommit candidate-config
+- name: Final commit candidate-config
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks:
+
+    # Выполняем финальный сommit для candidate configuration
+    - name: Final commit candidate-configuration
+      ansible.netcommon.netconf_rpc:
+        rpc: commit
+        xmlns: urn:ietf:params:xml:ns:netconf:base:1.0
+        content: <persist-id>ID65101</persist-id>
+    
+    # Копируем running-configuration в startup-configuration
+    - name: Copy running-configuration to startup-configuration
+      ansible.netcommon.netconf_rpc:
+        rpc: copy_running_config_src
+        xmlns: "http://cisco.com/ns/yang/cisco-nx-os-device"
+        content: "<startup-config/>"

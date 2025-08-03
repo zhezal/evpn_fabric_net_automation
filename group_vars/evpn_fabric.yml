@@ -1,0 +1,81 @@
+# зашифровать определенную строку
+# ansible-vault encrypt_string '<пароль>' --name 'имя переменной'
+
+# Базовые параметры авторизации и тип соединения
+ansible_connection: ansible.netcommon.netconf
+ansible_network_os: cisco.nxos.nxos
+ansible_user: admin
+ansible_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          66346635633862313036303732313033666534616464663032343137313165356365353439653532
+          3265383766633436623039306261663764633662386233640a396463663932356265373465356130
+          37663631343733353634356166373933363235313636326437633564393861613739333363346236
+          3736396134633061630a323736303834373438663264633739633063333961633662376338333264
+          3035
+ansible_become_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          34633733353936343838346334333431616566376232663037363963316337376230643833376565
+          6632303035383962623661366430303731333461646134630a376332383834323337343339643561
+          62306232626434303534666336376461313430656330616230323432313561613731303166383031
+          6235343737333639370a303335396533396337356131626364663433373336393162393361663630
+          3239
+
+ansible_become: true
+ansible_become_method: enable
+
+management:
+  gateway: 192.168.100.1
+  prefix_length: 24
+
+# метод балансировки port-channel
+port_channel_load_balance_method: "srcDstIpL4PortVlan"
+
+# TCP MSS
+ip_tcp_mss: 4096
+
+# параметры dns
+dns:
+  servers:
+    - 77.88.8.88
+    - 77.88.8.2
+  domain: local.lab
+
+# параметры ntp
+ntp:
+  servers:
+    - 87.103.245.205
+    - 185.252.140.125
+  vrf: management
+
+# Часовой пояс
+timezone:
+  name: MSK
+  offset: 3
+
+# Настройки syslog
+syslog:
+  - host: 172.31.255.1
+    facility: local4
+    port: 1052
+    severity: notifications
+    vrf: management
+    transport: udp
+  - host: 172.31.255.2
+    facility: local3
+    port: 1053
+    severity: notifications
+    vrf: management
+    transport: udp
+  
+# Настройки SNMP (только для генерации ACL, используемого в snmp)
+snmp:
+  destinations:
+    - address: 172.31.255.1/32
+      description: TEST_SNMP_SERVER_1
+    - address: 172.31.255.2/32
+      description: TEST_SNMP_SERVER_2
+
+
+telemetry:
+  destination_address: 172.31.255.1
+  port: 57000

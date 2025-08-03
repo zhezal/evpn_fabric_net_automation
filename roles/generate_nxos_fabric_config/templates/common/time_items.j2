@@ -1,0 +1,18 @@
+<time-items>
+    <accessgroup-items>
+        <peer>NTP</peer>
+    </accessgroup-items>
+    <prov-items operation='replace'>
+        {% for ntp_server in ntp['servers'] %}
+        <NtpProvider-list>
+            <name>{{ ntp_server }}</name>
+            <keyId>0</keyId>
+            <maxPoll>6</maxPoll>
+            <minPoll>4</minPoll>
+            <preferred>false</preferred>
+            <provT>server</provT>
+            <vrf>{{ ntp['vrf']}}</vrf>
+        </NtpProvider-list>
+        {% endfor %}
+    </prov-items>
+</time-items>

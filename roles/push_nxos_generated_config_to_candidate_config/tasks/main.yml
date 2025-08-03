@@ -1,0 +1,57 @@
+---
+# Сбрасываем незакомиченные изменения перед новым конфигурированием, чтобы избежать ошибок
+- name: Discard uncommited changes before applying the new configuration
+  ansible.netcommon.netconf_rpc:
+    rpc: discard-changes
+
+# Пишем в переменную pre конфигурацию до внесения изменений (из running-config)
+- name: Get the pre-change configuration
+  ansible.netcommon.netconf_get:
+    source: running
+    filter: '<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"></System>'
+    display: native
+  register: pre
+
+# Включаем необхожимые features сразу, иначе могут возникнуть ошибки с будущими commit
+- name: Enabling the necessary features on network devices
+  ansible.netcommon.netconf_config:
+    get_filter: '<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"></System>'
+    content: "{{ lookup('file', '{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}/{{ inventory_hostname }}_features_config.xml') }}"
+    default_operation: merge
+    format: xml
+    validate: true
+    target: candidate
+    commit: true
+    error_option: rollback-on-error
+    lock: never
+
+# Push новой конфигурации в candidate configuration
+- name: Push new configuration to candidate-configuration
+  ansible.netcommon.netconf_rpc:
+    rpc: edit-config
+    content: "{{ lookup('file', '{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}/{{ inventory_hostname }}_config.xml') }}"
+
+# Проверка candidate-configuration перед внесением изменений
+- name: Validate candidate-configuration
+  ansible.netcommon.netconf_rpc:
+    rpc: validate
+    xmlns: urn:ietf:params:xml:ns:netconf:base:1.0
+    content: |
+      <source>
+        <candidate/>
+      </source>
+
+# Пишем в переменную post конфигурацию после внесения изменений (из candidate-config)
+- name: Get the post-change configuration
+  ansible.netcommon.netconf_get:
+    source: candidate
+    filter: '<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"></System>'
+    display: native
+  register: post
+
+# Сравниваем конфигурации ДО и ПОСЛЕ изменения
+- name: Show the differences between the running and candidate configurations
+  ansible.utils.fact_diff:
+    before: "{{ pre.output.data | ansible.utils.to_paths }}"
+    after: "{{ post.output.data | ansible.utils.to_paths }}"
+  register: diff_status

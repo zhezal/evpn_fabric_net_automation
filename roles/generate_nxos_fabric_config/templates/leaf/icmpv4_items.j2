@@ -1,0 +1,53 @@
+<icmpv4-items>
+    <inst-items>
+        <dom-items>
+            <Dom-list>
+                <name>default</name>
+                <if-items>
+                    {% for ipv6_intf in uplink_interfaces_to_spines['interfaces'] %}
+                    <If-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                    {% endfor %}
+                </if-items>
+            </Dom-list>
+            {% for vrf in vrfs %}
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                <if-items>
+                    {% for network_object in network_objects %}
+                    {% if network_object['svi'] is defined %}
+                    {% if vrf['name'] == network_object['svi']['vrf'] %}
+                    <If-list>
+                        <id>vlan{{ network_object['vlan']['id'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                    {% endif %}
+                    {% endif %}
+                    {% endfor %}
+                    {# for bgp_uplinks with FW #}
+                    {% if fw_connection is defined %}
+                    {% for fw_name in fw_connection %}
+                    {% for vrf_for_fw in fw_connection[fw_name] %}
+                    {% if fw_connection[fw_name][vrf_for_fw]['vrf_name'] == vrf['name'] %}
+                    <If-list>
+                        <id>vlan{{ fw_connection[fw_name][vrf_for_fw]['vlan_id'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                    {% endif %}
+                    
+                    {# L3 TECHNO VNI #}
+                    <If-list>
+                        <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            {% endfor %}
+        </dom-items>
+    </inst-items>
+</icmpv4-items>

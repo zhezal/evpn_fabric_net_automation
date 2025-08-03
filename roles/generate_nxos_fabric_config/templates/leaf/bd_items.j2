@@ -1,0 +1,37 @@
+<bd-items>
+    <bd-items operation='replace'>
+        <BD-list>
+            <fabEncap>vlan-1</fabEncap>
+        </BD-list>
+        {% for network_object in network_objects %}
+        <BD-list>
+            <fabEncap>vlan-{{ network_object['vlan']['id'] }}</fabEncap>
+            {% if network_object['vxlan'] is defined %}
+            <accEncap>vxlan-{{ network_object['vxlan']['vn_segment'] }}</accEncap>
+            {% endif %}
+            {% if network_object['vlan']['id'] != 1 %}
+            <name>{{ network_object['vlan']['name'] }}</name>
+            {% endif %}
+        </BD-list>
+        {% endfor %}
+        {# vlan for L3 VNI #}
+        {% for vrf in vrfs %}
+        <BD-list>
+            <fabEncap>vlan-{{ vrf['vxlan']['l3_vni_svi'] }}</fabEncap>
+            <accEncap>vxlan-{{ vrf['vxlan']['l3_vni_id'] }}</accEncap>
+            <name>L3-VNI_VRF_{{ vrf['name']}}</name>
+        </BD-list>
+        {% endfor %}
+        {# vlan для bgp uplinks с firewalls #}
+        {% if fw_connection is defined %}
+        {% for fw_name in fw_connection %}
+        {% for vrf in fw_connection[fw_name] %}
+        <BD-list>
+            <fabEncap>vlan-{{ fw_connection[fw_name][vrf]['vlan_id'] }}</fabEncap>
+            <name>{{ fw_connection[fw_name][vrf]['vrf_name'] }}_{{ fw_name }}</name>
+        </BD-list>
+        {% endfor %}
+        {% endfor %}
+        {% endif %}
+    </bd-items>
+</bd-items>

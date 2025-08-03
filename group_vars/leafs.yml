@@ -1,0 +1,207 @@
+---
+
+# фичи, включаемые на leaf коммутаторах
+features:
+  - "bgp"
+  - "fabric forwarding"
+  - "interface-vlan"
+  - "vn-segment-vlan-based"
+  - "lacp"
+  - "vpc"
+  - "bfd"
+  - "nv overlay"
+  - "nv overlay evpn"
+  - "ngoam"
+  - "lldp"
+  - "telemetry"
+
+# параметры vpc домена между парой leaf-коммутаторов
+vpc:
+  peer_keepalive_link:
+    network: 192.168.0.0/31
+    interface:
+      type: eth
+      index: 1/7
+      description: "VPC PEER-KEEPALIVE LINK"
+    vrf:
+      name: VRF_VPC-PEER-KEEPALIVE
+      description: "VRF FOR VPC PEER-LEEPALIVE EXCHANGE"
+  peer_link:
+    port_channel:
+      index: 1
+      description: VPC PEER-LINK
+      members:
+        - type: eth
+          index: 1/6
+          description: "VPC PEER-LINK Member of Po"
+          lacp_rate: fast
+        # - type: eth
+        #   index: 1/5
+        #   description: "VPC PEER-LINK Member of Po"
+        #   lacp_rate: fast
+  role_priority:
+    primary: 10
+    secondary: 20
+  features:
+    peer_switch:
+      enabled: true
+    peer_gateway:
+      enabled: true
+    layer3_peer_router:
+      enabled: true
+    auto_recovery:
+      enabled: true
+    ip_arp_synchronize:
+      enabled: true
+    ipv6_nd_synchronize:
+      enabled: true
+    delay_restore_interface_vlan:
+      enabled: true
+      value: 10
+    delay_restore_orphan_port:
+      enabled: true
+      value: 30
+    delay_restore:
+      enabled: true
+      value: 30
+
+# виртуальный mac для anycast gateway
+fabric_anycast_gateway_mac: 0000.0000.0011
+
+# параметры stp
+stp:
+  name: LAB
+  revision: 10
+  instances:
+    0:
+      vlan: "1-4094"
+      priority: 0
+
+# параметры IPv6 uplink-интерфейсов в сторону SPINE коммутаторов
+uplink_interfaces_to_spines:
+  mtu: 9216
+  bfd:
+    interval: 100
+    min_rx: 100
+    multiplier: 3
+  ipv6_nd_ra:
+    interval: 4
+    min: 3
+    lifetime: 10
+  # список uplink-интерфейсов
+  interfaces:
+    - type: eth
+      index: 1/1
+      description: dc1-spine-01
+    - type: eth
+      index: 1/2
+      description: dc1-spine-02
+
+# параметры технических loopback адресов
+loopbacks:
+  pip:
+    network: 198.18.101.0/24
+    tag: 65101
+  anycast:
+    network: 198.18.102.0/24
+    tag: 65101
+
+# параметры протокола BGP для underlay и overlay
+bgp:
+  asn: 65101
+  bestpath_features:
+    - as-path multipath-relax
+    - always-compare-med
+  afi:
+    l2vpn_evpn:
+      advertise_pip: true
+    ipv4_unicast:
+      maximum_paths:
+        ebgp: 64
+        ibgp: 64
+  templates:
+    underlay:
+      name: BGP-TMPL_FABRIC-UNDERLAY
+      description: UNDERLAY eBGP RFC5549
+      log_neighbor_changes: true
+      low_memory_exempt: true
+      timers:
+        hold: 9
+        hello: 3
+      afi:
+        ipv4_unicast:
+    overlay:
+      name: BGP-TMPL_FABRIC-OVERLAY
+      description: OVERLAY iBGP EVPN
+      log_neighbor_changes: true
+      low_memory_exempt: false
+      timers:
+        hold: 9
+        hello: 3
+      afi:
+        l2vpn_evpn:
+          send_community: true
+
+# параметры подключения firewalls к evpn фабрике
+firewalls:
+  dc1-fw-01:
+    fw_network_neighbors: ["dc1-leaf-01", "dc1-leaf-02"]
+    bgp:
+      multihop_ttl: 3
+      timers:
+        hold: 9
+        hello: 3
+    bfd:
+      interval: 250
+      min_rx: 250
+      multiplier: 3
+    interfaces:
+    - type: trunk
+      description: "BGP Uplink to Firewall"
+      use_lacp: true
+      use_vpc: true
+      aggregation:
+        lacp:
+          po_index: 11
+          rate: fast
+        vpc:
+          vpc_index: 11
+      physical_interfaces_to_fw: ['eth1/5']
+  # dc1-fw-02:
+  #   fw_network_neighbors: ["dc1-leaf-03", "dc1-leaf-04"]
+  #   bgp:
+  #     multihop_ttl: 3
+  #     timers:
+  #       hold: 9
+  #       hello: 3
+  #   bfd:
+  #     interval: 250
+  #     min_rx: 250
+  #     multiplier: 3
+  #   interfaces:
+  #   - type: trunk
+  #     description: "BGP Uplink to Firewall"
+  #     use_lacp: true
+  #     use_vpc: true
+  #     aggregation:
+  #       lacp:
+  #         po_index: 11
+  #         rate: fast
+  #       vpc:
+  #         vpc_index: 11
+  #     physical_interfaces_to_fw: ['eth1/5']
+
+
+# параметры nve-интерфейса
+nve:
+  description: VXLAN SRC VTEP INTERFACE
+  source_intf: lo0
+  source_anycast_intf: lo1
+  advertise_rmac: true
+  fabric_ready_time: 60 # The default value is 135 seconds
+
+# параметры ngoam loop prevention
+ngoam:
+  loop_prevention:
+    probe_interval: 60
+    recovery_interval: 300

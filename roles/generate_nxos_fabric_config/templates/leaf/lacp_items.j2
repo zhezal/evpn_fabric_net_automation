@@ -1,0 +1,30 @@
+{# xml дерево, которое описывает port-channel интерфейсы #}
+<lacp-items>
+    <inst-items>
+        {# vpc port-channel members #}
+        <if-items>
+            {% for vpc_peer_link_member in vpc['peer_link']['port_channel']['members'] %}
+            <If-list>
+                <id>{{ vpc_peer_link_member['type'] + vpc_peer_link_member['index'] }}</id>
+                <txRate>{{ vpc_peer_link_member['lacp_rate'] }}</txRate>
+            </If-list>
+            {% endfor %}
+        </if-items>
+        {% if fw_connection is defined %}
+        <if-items>
+            {% for fw_name in firewalls %}
+            {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+            {% for connection in firewalls[fw_name]['interfaces'] %}
+            <If-list>
+                {% for physical_interface_to_fw in connection['physical_interfaces_to_fw'] %}
+                <id>{{ physical_interface_to_fw }}</id>
+                {% endfor %}
+                <txRate>{{ connection['aggregation']['lacp']['rate'] }}</txRate>
+            </If-list>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+        </if-items>
+        {% endif %}
+    </inst-items>
+</lacp-items>

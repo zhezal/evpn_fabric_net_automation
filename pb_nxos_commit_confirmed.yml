@@ -1,0 +1,18 @@
+---
+
+# Делаем сommit candidate-config
+- name: Commit confirmed candidate-configuration for 300 sec
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks:
+
+    # Выполняем сommit confirmed для candidate configuration на 300 сек, если это время истечет - будет выполнен rollback
+    - name: Commit confirmed candidate-configuration for 300 sec
+      ansible.netcommon.netconf_rpc:
+        rpc: commit
+        xmlns: urn:ietf:params:xml:ns:netconf:base:1.0
+        content: |
+            <confirmed/>
+            <persist>ID65101</persist>
+            <confirm-timeout>300</confirm-timeout>

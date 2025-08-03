@@ -1,0 +1,37 @@
+<icmpv4-items>
+    <inst-items>
+        <dom-items>
+            <Dom-list>
+                <name>default</name>
+                {# ipv6 uplinks to leafs switches #}
+                <if-items>
+                    {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+                    <If-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                    {% endfor %}
+                    {# uplinks to core switches #}
+                    {% for intf_to_core in uplinks_to_core %}
+                    <If-list>
+                        <id>{{ intf_to_core['intf'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                    {% endfor %}
+                </if-items>
+            </Dom-list>
+            {% for vrf in vrfs %}
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                <if-items>
+                    {# L3 TECHNO VNI #}
+                    <If-list>
+                        <id>vlan{{ vrf['vxlan']['l3_vni_svi'] }}</id>
+                        <ctrl>port-unreachable</ctrl>
+                    </If-list>
+                </if-items>
+            </Dom-list>
+            {% endfor %}
+        </dom-items>
+    </inst-items>
+</icmpv4-items>

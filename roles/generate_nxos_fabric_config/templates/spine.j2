@@ -1,0 +1,88 @@
+<target>
+    <candidate/>
+</target>
+<config>
+    <System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device">
+        
+        {# Описывает hostname устройства #}
+        {% include "common/name_items.j2" %}
+
+        {# Описывает настройки TCP MSS #}
+        {% include "common/tcpudp_items.j2" %}
+
+        {# Описывает платформенные настройки устройства такие как метод балансировки Port-Channel интерфейсов #}
+        {% include "common/pltfm_items.j2" %}
+
+        {# Описывает настройки CDP протокола для коммутатора #}
+        {% include "common/cdp_items.j2" %}
+
+        {# Описывает настройки DNS на коммутаторе #}
+        {% include "common/dns_items.j2" %}
+
+        {# Включает возможность создания vlans с длинными именами #}
+        {% include "common/vlanmgr_items.j2" %}
+
+        {# Описывает настройки ntp servers #}
+        {% include "common/time_items.j2" %}
+
+        {# Описывает настройки часового пояса на устройстве #}
+        {% include "common/clock_items.j2" %}
+
+        {# Описывает настройки syslog #}
+        {% include "common/syslog_items.j2" %}
+
+        {# Описывает настройки вида service unsupported-transceiver #}
+        {% include "spine/ethpm-items.j2" %}
+
+        {# Описывает глобальную настройку STP на коммутаторе + интерфейсы, участвующие в STP-процессе #}
+        {% include "spine/stp_items.j2" %}
+
+        {# Описывает настройку физических интерфейсов коммутатора #}
+        {% include "spine/intf_items.j2" %}
+
+        {# Описывает настройки IPv4 (интерфейсы, маршрутизация, IPv4-адреса) #}
+        {% include "spine/ipv4_items.j2" %}
+
+        {# Описываем настройки ICMPv4 на интерфейсах коммутатора #}
+        {% include "spine/icmpv4_items.j2" %}
+
+        {# описывает management коммутатора #}
+        {% include "spine/mgmt_items.j2" %}
+
+        {# Описывает acl #}
+        {% include "spine/acl_items.j2" %}
+
+        {# Описывает настройки IPv6 (интерфейсы, маршрутизация, IPv6-адреса) #}
+        {% include "spine/ipv6_items.j2" %}
+
+        {# Описывает настройки IPv6 neighbor discovery на интерфейсах коммутатора #}
+        {% include "spine/nd_items.j2" %}
+
+        {# Описывает настройки протокола BFD и интерфейсы, где он работает #}
+        {% include "spine/bfd_items.j2" %}
+
+        {# Описывает route-map на коммутаторе #}
+        {% include "spine/rpm_items.j2" %}
+
+        {# Описывает BGP протокол #}
+        {% include "spine/bgp_items.j2" %}
+
+        {# Описывает представление 4-byte BGP ASN в системе #}
+        {% include "spine/l3vm_items.j2" %}
+
+        {# Описывает базовые настройки EVPN Multisite #}
+        {% include "spine/epc_items.j2" %}
+
+        {# Описывает vlan/vxlan секции #}
+        {% include "spine/bd_items.j2" %}
+
+        {# Описывает vrf (routing-instance), которые есть на коммутаторе #}
+        {% include "spine/inst_items.j2" %}
+
+        {# Описывает секцию evpn (rt/rd) #}
+        {% include "spine/evpn_items.j2" %}
+
+        {# Описывает настройки telemetry #}
+        {% include "spine/tm_items.j2" %}
+    </System>
+</config>

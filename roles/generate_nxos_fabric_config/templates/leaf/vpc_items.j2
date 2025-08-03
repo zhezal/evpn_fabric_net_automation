@@ -1,0 +1,103 @@
+{# xml дерево, которое описывает vpc domain #}
+<vpc-items>
+    <inst-items>
+        <dom-items>
+            {% if vpc['features']['auto_recovery']['enabled'] == true %}
+            <autoRecovery>enabled</autoRecovery>
+            {% else %}
+            <autoRecovery>disabled</autoRecovery>
+            <autoRecoveryIntvl operation="remove"></autoRecoveryIntvl>
+            {% endif %}
+            {% if vpc['features']['delay_restore_orphan_port']['enabled'] == true %}
+            <delayRestoreOrphanPort>{{ vpc['features']['delay_restore_orphan_port']['value'] }}</delayRestoreOrphanPort>
+            {% else %}
+            <delayRestoreOrphanPort>0</delayRestoreOrphanPort>
+            {% endif %}
+            {% if vpc['features']['delay_restore_interface_vlan']['enabled'] == true %}
+            <delayRestoreSVI>{{ vpc['features']['delay_restore_interface_vlan']['value'] }}</delayRestoreSVI>
+            {% else %}
+            <delayRestoreSVI>10</delayRestoreSVI>
+            {% endif %}
+            {% if vpc['features']['delay_restore']['enabled'] == true %}
+            <delayRestoreVPC>{{ vpc['features']['delay_restore']['value'] }}</delayRestoreVPC>
+            {% else %}
+            <delayRestoreVPC>30</delayRestoreVPC>
+            {% endif %}
+            <id>{{ vpc_current_leaf['vpc_domain_id'] }}</id>
+            {# <track>100</track> #}
+            {% if vpc['features']['layer3_peer_router']['enabled'] == true %}
+            <l3PeerRouter>enabled</l3PeerRouter>
+            {% else %}
+            <l3PeerRouter>disabled</l3PeerRouter>
+            {% endif %}
+            {% if vpc['features']['peer_gateway']['enabled'] == true %}
+            <peerGw>enabled</peerGw>
+            {% else %}
+            <peerGw>disabled</peerGw>
+            {% endif %}
+            {% if vpc['features']['peer_switch']['enabled'] == true %}
+            <peerSwitch>enabled</peerSwitch>
+            {% else %}
+            <peerSwitch operation="remove"></peerSwitch>
+            {% endif %}
+            <rolePrio>{{ vpc_current_leaf['vpc_role_priority'] }}</rolePrio>
+            <keepalive-items>
+                <destIp>{{ vpc_current_leaf['peer_keepalive_link']['neighbor_ipv4_address'] | split('/') | first }}</destIp>
+                <srcIp>{{ vpc_current_leaf['peer_keepalive_link']['our_ipv4_address'] | split('/') | first }}</srcIp>
+                <vrf>{{ vpc['peer_keepalive_link']['vrf']['name'] }}</vrf>
+                <peerlink-items>
+                    <id>po{{ vpc['peer_link']['port_channel']['index'] }}</id>
+                </peerlink-items>
+            </keepalive-items>
+            {# vpc интерфейсы для соединения с Firewalls #}
+            {% if fw_connection is defined %}
+            <if-items>
+                {% for fw_name in firewalls %}
+                {% if inventory_hostname in firewalls[fw_name]['fw_network_neighbors'] %}
+                {% for connection in firewalls[fw_name]['interfaces'] %}
+                <If-list>
+                    <id>{{ connection['aggregation']['vpc']['vpc_index'] }}</id>
+                    <rsvpcConf-items>
+                        <tDn>
+                            /System/intf-items/aggr-items/AggrIf-list[id='po{{connection['aggregation']['lacp']['po_index']}}']
+                        </tDn>
+                    </rsvpcConf-items>
+                </If-list>
+                {% endfor %}
+                {% endif %}
+                {% endfor %}
+            </if-items>
+            {% endif %}
+        </dom-items>
+    </inst-items>
+</vpc-items>
+{# xml дерево, которое описывает vpc опцию #}
+<nd-items>
+    <inst-items>
+        <vpc-items operation='replace'>
+            {% if vpc['features']['ipv6_nd_synchronize']['enabled'] == true %}
+            <dom-items>
+                <VpcDom-list>
+                    <domainId>{{ vpc_current_leaf['vpc_domain_id'] }}</domainId>
+                    <ndSync>enabled</ndSync>
+                </VpcDom-list>
+            </dom-items>
+            {% endif %}
+        </vpc-items>
+    </inst-items>
+</nd-items>
+{# xml дерево, которое описывает vpc опцию #}
+<arp-items>
+    <inst-items>
+        <vpc-items operation='replace'>
+            {% if vpc['features']['ip_arp_synchronize']['enabled'] == true %}
+            <dom-items>
+                <VpcDom-list>
+                    <domainId>{{ vpc_current_leaf['vpc_domain_id'] }}</domainId>
+                    <arpSync>enabled</arpSync>
+                </VpcDom-list>
+            </dom-items>
+            {% endif %}
+        </vpc-items>
+    </inst-items>
+</arp-items>

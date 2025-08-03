@@ -1,0 +1,47 @@
+<acl-items operation='replace'>
+    <ipv4-items>
+        <name-items>
+            {# acl для ntp #}
+            <ACL-list>
+                <name>NTP</name>
+                {% set acl_count = namespace(value=10) %}
+                {% for ntp_server in ntp['servers'] %}
+                <seq-items>
+                    <ACE-list>
+                        <seqNum>{{ acl_count.value }}</seqNum>
+                        {% set acl_count.value = acl_count.value + 10 %}
+                        <action>permit</action>
+                        <dstPrefix>0.0.0.0</dstPrefix>
+                        <protocol>ip</protocol>
+                        <srcPrefix>{{ ntp_server }}</srcPrefix>
+                        <srcPrefixLength>32</srcPrefixLength>
+                    </ACE-list>
+                </seq-items>
+                {% endfor %}
+            </ACL-list>
+            {# ACL для SNMP #}
+            <ACL-list>
+                <name>SNMP</name>
+                <seq-items>
+                    {% set acl_count = namespace(value=10) %}
+                    {% for destination in snmp['destinations'] %}
+                    <ACE-list>
+                        <seqNum>{{ acl_count.value }}</seqNum>
+                        {% set acl_count.value = acl_count.value + 10 %}
+                        <remark>{{ destination['description'] }}</remark>
+                    </ACE-list>
+                    <ACE-list>
+                        <seqNum>{{ acl_count.value }}</seqNum>
+                        {% set acl_count.value = acl_count.value + 10 %}
+                        <action>permit</action>
+                        <dstPrefix>0.0.0.0</dstPrefix>
+                        <protocol>ip</protocol>
+                        <srcPrefix>{{ destination['address'] | split('/') | first }}</srcPrefix>
+                        <srcPrefixLength>{{ destination['address'] | split('/') | last }}</srcPrefixLength>
+                    </ACE-list>
+                    {% endfor %}
+                </seq-items>
+            </ACL-list>
+        </name-items>
+    </ipv4-items>
+</acl-items>

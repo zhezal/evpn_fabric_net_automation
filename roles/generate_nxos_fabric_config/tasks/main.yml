@@ -1,0 +1,32 @@
+---
+
+# создаем каталоги, в которых будут генерироваться конфигурации сетевых устройств
+- name: Create configuration directory
+  delegate_to: localhost
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}"
+    state: directory
+    mode: "0755"
+
+# генерируем в первую очередь необходимый набор включаемых features
+- name: Generate necessary features configuration
+  ansible.builtin.template:
+    src: common/features.j2
+    dest: "{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}/{{ inventory_hostname }}_features_config.xml"
+    lstrip_blocks: true
+
+# генерируем конфигурацию leaf коммутаторов
+- name: Generate leaf network configuration
+  ansible.builtin.template:
+    src: leaf.j2
+    dest: "{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}/{{ inventory_hostname }}_config.xml"
+    lstrip_blocks: true
+  when: inventory_hostname in groups["leafs"]
+
+# генерируем конфигурацию spine коммутаторов
+- name: Generate spine network configuration
+  ansible.builtin.template:
+    src: spine.j2
+    dest: "{{ playbook_dir }}/generated_configs/{{ inventory_hostname }}/{{ inventory_hostname }}_config.xml"
+    lstrip_blocks: true
+  when: inventory_hostname in groups["spines"]

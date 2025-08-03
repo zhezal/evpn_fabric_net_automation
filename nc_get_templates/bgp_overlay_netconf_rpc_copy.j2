@@ -1,0 +1,51 @@
+{# <System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device">
+    <bgp-items>
+        <inst-items>
+            <epeActivePeers />
+            <dom-items>
+                <Dom-list>
+                    <name>default</name>
+                    <mode>fabric</mode>
+                    <af-items>
+                        <DomAf-list>
+                            <type>l2vpn-evpn</type>
+                        </DomAf-list>
+                    </af-items>
+                    <peer-items />
+                </Dom-list>
+            </dom-items>
+        </inst-items>
+    </bgp-items>
+</System> #}
+
+      <System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device">
+        <bgp-items>
+          <inst-items>
+            <dom-items>
+              <Dom-list>
+                <mode/>
+                <peer-items>
+                  <Peer-list>
+                    <af-items>
+                      <PeerAf-list>
+                        <type>l2vpn-evpn</type>
+                      </PeerAf-list>
+                    </af-items>
+                  </Peer-list>
+                </peer-items>
+                <peerif-items>
+                  <PeerIf-list>
+                    <epe/>
+                    <epePeerSet/>
+                    <af-items>
+                      <PeerAf-list>
+                        <type>l2vpn-evpn</type>
+                      </PeerAf-list>
+                    </af-items>
+                  </PeerIf-list>
+                </peerif-items>
+              </Dom-list>
+            </dom-items>
+          </inst-items>
+        </bgp-items>
+      </System>

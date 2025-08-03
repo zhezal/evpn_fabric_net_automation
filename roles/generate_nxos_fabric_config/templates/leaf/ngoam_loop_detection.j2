@@ -1,0 +1,9 @@
+{# Данные запросы отправляются не в conf t режиме, а в exec #}
+{% for network_object in network_objects %}
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+    <cli xmlns="http://cisco.com/ns/yang/cisco-nx-os-device">
+        <mode>EXEC</mode>
+        <cmdline>ngoam loop-detection probe vlan {{ network_object['vlan']['id'] }}</cmdline>
+    </cli>
+</rpc>
+{% endfor %}

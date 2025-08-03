@@ -1,0 +1,11 @@
+---
+
+- name: Discard uncommited changes before applying the new configuration
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks: 
+  # Сбрасываем незакомиченные изменения перед новым конфигурированием, чтобы избежать ошибок
+  - name: Discard uncommited changes before applying the new configuration
+    ansible.netcommon.netconf_rpc:
+      rpc: discard-changes

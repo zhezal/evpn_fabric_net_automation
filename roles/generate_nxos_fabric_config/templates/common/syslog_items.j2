@@ -1,0 +1,15 @@
+<syslog-items>
+    <rdst-items operation='replace'>
+        {% for syslog_server in syslog %}
+        <RemoteDest-list>
+            <host>{{ syslog_server['host'] }}</host>
+            <forwardingFacility>{{ syslog_server['facility'] }}</forwardingFacility>
+            <port>{{ syslog_server['port'] }}</port>
+            <severity>{{ syslog_server['severity'] }}</severity>
+            <transport>{{ syslog_server['transport'] }}</transport>
+            <trustpointClientIdentity></trustpointClientIdentity>
+            <vrfName>{{ syslog_server['vrf'] }}</vrfName>
+        </RemoteDest-list>
+        {% endfor %}
+    </rdst-items>
+</syslog-items>

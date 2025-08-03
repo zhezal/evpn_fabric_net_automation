@@ -1,0 +1,97 @@
+<config>
+    <System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device">
+        <fm-items operation='replace'>
+            <netconf-items>
+                <adminSt>enabled</adminSt>
+            </netconf-items>
+            <nxapi-items>
+                <adminSt>enabled</adminSt>
+            </nxapi-items>
+            <ssh-items>
+                <adminSt>enabled</adminSt>
+            </ssh-items>
+            <hmm-items>
+                <adminSt>enabled</adminSt>
+            </hmm-items>
+            <ntpd-items>
+                <adminSt>enabled</adminSt>
+            </ntpd-items>
+            {% for feature in features %}
+            {% if feature =='nv overlay evpn' %}
+            <evpn-items>
+                <adminSt>enabled</adminSt>
+            </evpn-items>
+            {% endif %}
+            {% if feature == 'nv overlay' %}
+            <nvo-items>
+                <adminSt>enabled</adminSt>
+            </nvo-items>
+            {% endif %}
+            {% if feature == 'bfd' %}
+            <bfd-items>
+                <adminSt>enabled</adminSt>
+            </bfd-items>
+            {% endif %}
+            {% if feature == 'bgp' %}
+            <bgp-items>
+                <adminSt>enabled</adminSt>
+            </bgp-items>
+            {% endif %}
+            {% if feature == 'interface-vlan' %}
+            <ifvlan-items>
+                <adminSt>enabled</adminSt>
+            </ifvlan-items>
+            {% endif %}
+            {% if feature == 'vpc' %}
+            <vpc-items>
+                <adminSt>enabled</adminSt>
+            </vpc-items>
+            {% endif %}
+            {% if feature == 'vn-segment-vlan-based' %}
+            <vnsegment-items>
+                <adminSt>enabled</adminSt>
+            </vnsegment-items>
+            {% endif %}
+            {% if feature == 'lacp' %}
+            <lacp-items>
+                <adminSt>enabled</adminSt>
+            </lacp-items>
+            {% endif %}
+            {% if feature == 'ngoam' %}
+            <ngoam-items>
+                <adminSt>enabled</adminSt>
+            </ngoam-items>
+            {% endif %}
+            {% if feature == 'lldp' %}
+            <lldp-items>
+                <adminSt>enabled</adminSt>
+            </lldp-items>
+            {% endif %}
+            {% if feature == 'telemetry' %}
+            <telemetry-items>
+                <adminSt>enabled</adminSt>
+            </telemetry-items>
+            {% endif %}
+            {% endfor %}
+        </fm-items>
+    </System>
+</config>
+
+{#
+commands in cli mode:
+
+feature ssh
+feature nxapi
+feature netconf
+feature ntp
+feature bgp
+feature fabric forwarding
+feature interface-vlan
+feature vn-segment-vlan-based
+feature lacp
+feature vpc
+feature bfd
+feature nv overlay
+nv overlay evpn
+
+#}

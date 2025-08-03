@@ -1,0 +1,43 @@
+<evpn-items>
+    <adminSt>enabled</adminSt>
+    <bdevi-items operation='replace'>
+        {% for network_object in network_objects %}
+        {% if network_object['vxlan'] is defined and network_object['vxlan']['multisite'] == true %}
+        <BDEvi-list>
+            <encap>vxlan-{{ network_object['vxlan']['vn_segment'] }}</encap>
+            {% if network_object['vxlan']['rd'] == 'auto' %}
+            <rd>rd:unknown:0:0</rd>
+            {% else %}
+            <rd>rd:ipv4-nn2:{{ network_object['vxlan']['rd'] }}</rd>
+            {% endif %}
+            <rttp-items>
+                <RttP-list>
+                    <type>export</type>
+                    <ent-items>
+                        <RttEntry-list>
+                            {% if network_object['vxlan']['rt_export'] == 'auto' %}
+                            <rtt>route-target:unknown:0:0</rtt>
+                            {% else %}
+                            <rtt>route-target:as2-nn2:{{ network_object['vxlan']['rt_export'] }}</rtt>
+                            {% endif %}
+                        </RttEntry-list>
+                    </ent-items>
+                </RttP-list>
+                <RttP-list>
+                    <type>import</type>
+                    <ent-items>
+                        <RttEntry-list>
+                            {% if network_object['vxlan']['rt_import'] == 'auto' %}
+                            <rtt>route-target:unknown:0:0</rtt>
+                            {% else %}
+                            <rtt>route-target:as2-nn2:{{ network_object['vxlan']['rt_import'] }}</rtt>
+                            {% endif %}
+                        </RttEntry-list>
+                    </ent-items>
+                </RttP-list>
+            </rttp-items>
+        </BDEvi-list>
+        {% endif %}
+        {% endfor %}
+    </bdevi-items>
+</evpn-items>

@@ -1,0 +1,6 @@
+bgp:
+  asn: 65101
+  timers:
+        hold: 9
+        hello: 3
+  multihop_ttl: 5

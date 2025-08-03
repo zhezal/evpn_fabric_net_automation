@@ -1,0 +1,49 @@
+<eps-items>
+    <multisite-items operation='replace'>
+        {% if multisite['dci_advertise_pip'] == true %}
+        <dciAdvertisePip>enable</dciAdvertisePip>
+        {% endif %}
+        <delayRestoreTime>{{ multisite['delay_restore'] }}</delayRestoreTime>
+        <siteId>{{ multisite['bgw_id'] }}</siteId>
+        <state>enabled</state>
+    </multisite-items>
+    <epId-items>
+        <Ep-list operation='replace'>
+            <epId>1</epId>
+            <adminSt>enabled</adminSt>
+            {% if nve['advertise_rmac'] == true %}
+            <advertiseVmac>true</advertiseVmac>
+            {% endif %}
+            <anycastIntf operation='remove'></anycastIntf>
+            <descr>{{ nve['description'] }}</descr>
+            <hostReach>bgp</hostReach>
+            <sourceInterface>{{ nve['source_intf'] }}</sourceInterface>
+            <fabricReadyTime>{{ nve['fabric_ready_time'] }}</fabricReadyTime>
+            <multisiteBordergwInterface>{{ nve['source_multisite_intf'] }}</multisiteBordergwInterface>
+            <nws-items>
+                <vni-items>
+                    {% for network_object in network_objects %}
+                    {% if network_object['vxlan'] is defined and network_object['vxlan']['multisite'] == true %}
+                    <Nw-list>
+                        <vni>{{ network_object['vxlan']['vn_segment'] }}</vni>
+                        <isLegacyMode>false</isLegacyMode>
+                        <multisiteIngRepl>enable</multisiteIngRepl>
+                        <IngRepl-items>
+                            <proto>bgp</proto>
+                        </IngRepl-items>
+                    </Nw-list>
+                    {% endif %}
+                    {% endfor %}
+                    {# L3 TECHNO VNI #}
+                    {% for vrf in vrfs %}
+                    <Nw-list>
+                        <vni>{{ vrf['vxlan']['l3_vni_id'] }}</vni>
+                        <associateVrfFlag>true</associateVrfFlag>
+                        <isLegacyMode>false</isLegacyMode>
+                    </Nw-list>
+                    {% endfor %}
+                </vni-items>
+            </nws-items>
+        </Ep-list>
+    </epId-items>
+</eps-items>

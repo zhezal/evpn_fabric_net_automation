@@ -1,0 +1,35 @@
+{% if 'bfd' in features %}
+<bfd-items>
+    <inst-items>
+        <if-items>
+            {# bfd for ipv6 interfaces #}
+            {% for ipv6_intf in uplink_interfaces_to_leafs['interfaces'] %}
+            <If-list>
+                <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                <af-items>
+                    <IfAf-list>
+                        <type>ipv6</type>
+                        <ifka-items>
+                            <detectMult>{{ uplink_interfaces_to_leafs['bfd']['multiplier'] }}</detectMult>
+                            <minRxIntvl>{{ uplink_interfaces_to_leafs['bfd']['min_rx'] }}</minRxIntvl>
+                            <minTxIntvl>{{ uplink_interfaces_to_leafs['bfd']['interval'] }}</minTxIntvl>
+                        </ifka-items>
+                    </IfAf-list>
+                </af-items>
+            </If-list>
+            {% endfor %}
+            {# bfd for ipv4 interfaces to core switches #}
+            {% for intf_to_core in uplinks_to_core %}
+            <If-list>
+                <id>{{ intf_to_core['intf'] }}</id>
+                <ifka-items>
+                    <detectMult>{{ uplink_interfaces_to_core['bfd']['multiplier'] }}</detectMult>
+                    <minRxIntvl>{{ uplink_interfaces_to_core['bfd']['min_rx'] }}</minRxIntvl>
+                    <minTxIntvl>{{ uplink_interfaces_to_core['bfd']['interval'] }}</minTxIntvl>
+                </ifka-items>
+            </If-list>
+            {% endfor %}
+        </if-items>
+    </inst-items>
+</bfd-items>
+{% endif %}

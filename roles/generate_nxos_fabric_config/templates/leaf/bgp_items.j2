@@ -1,0 +1,225 @@
+<bgp-items>
+    <inst-items>
+        <asn>{{ bgp['asn'] }}</asn>
+        <dom-items operation='replace'>
+            <Dom-list>
+                <name>default</name>
+                <rtrId>{{ current_netdev_loopbacks['pip']['address'] | split('/') | first }}</rtrId>
+                <rtrIdAuto>disabled</rtrIdAuto>
+                {# <pathctrl-items>
+                    {% for bestpath_feature in bgp['bestpath_features'] %}
+                    {% if 'always-compare-med' in bestpath_feature %}
+                    <alwaysCompMed>enabled</alwaysCompMed>
+                    {% endif %}
+                    {% if 'as-path multipath-relax' in bestpath_feature %}
+                    <asPathMultipathRelax>enabled</asPathMultipathRelax>
+                    {% endif %}
+                    {% endfor %}
+                </pathctrl-items> #}
+                <af-items>
+                    <DomAf-list>
+                        <type>l2vpn-evpn</type>
+                        {% if bgp['afi']['l2vpn_evpn']['advertise_pip'] == true %}
+                        <advPip>enabled</advPip>
+                        {% endif %}
+                        <maxEcmp>64</maxEcmp>
+                        <maxExtEcmp>64</maxExtEcmp>
+                    </DomAf-list>
+                    <DomAf-list>
+                        <type>ipv4-ucast</type>
+                        <maxEcmp>{{ bgp['afi']['ipv4_unicast']['maximum_paths']['ibgp'] }}</maxEcmp>
+                        <maxExtEcmp>{{ bgp['afi']['ipv4_unicast']['maximum_paths']['ebgp'] }}</maxExtEcmp>
+                        <interleak-items>
+                            <InterLeakP-list>
+                                <proto>direct</proto>
+                                <inst>none</inst>
+                                <rtMap>RM_REDESTRIBUTE_LOOPBACK_TO_BGP</rtMap>
+                            </InterLeakP-list>
+                        </interleak-items>
+                    </DomAf-list>
+                </af-items>
+                <peercont-items>
+                    {% for bgp_template in bgp['templates'] %}
+                    <PeerCont-list>
+                        <name>{{ bgp['templates'][bgp_template]['name'] }}</name>
+                        {% if bgp_template == 'underlay' %}
+                        <asn>{{ bgp['asn'] }}.100</asn>
+                        {% elif bgp_template == 'overlay'%}
+                        <asn>{{ bgp['asn'] }}</asn>
+                        {% endif %}
+                        <asnType>none</asnType>
+                        {% if bgp_template == 'underlay' %}
+                        <bfdType>none</bfdType>
+                        <ctrl>bfd</ctrl>
+                        {% endif %}
+                        <desc>{{ bgp['templates'][bgp_template]['description'] }}</desc>
+                        <holdIntvl>{{ bgp['templates'][bgp_template]['timers']['hold'] }}</holdIntvl>
+                        <inheritContPeerCtrl></inheritContPeerCtrl>
+                        <kaIntvl>{{ bgp['templates'][bgp_template]['timers']['hello'] }}</kaIntvl>
+                        {% if bgp['templates'][bgp_template]['log_neighbor_changes'] == true %}
+                        <logNbrChgs>enable</logNbrChgs>
+                        {% endif %}
+                        {% if bgp['templates'][bgp_template]['low_memory_exempt'] == true %}
+                        <lowMemExempt>enabled</lowMemExempt>
+                        {% endif %}
+                        {% if bgp_template == 'overlay' %}
+                        <srcIf>lo0</srcIf>
+                        {% endif %}
+                        <af-items>
+                            <PeerAf-list>
+                                {% if bgp_template == 'underlay' %}
+                                <type>ipv4-ucast</type>
+                                {% elif bgp_template == 'overlay'%}
+                                <type>l2vpn-evpn</type>
+                                <inheritContPeerPolicyCtrl></inheritContPeerPolicyCtrl>
+                                <sendComExt>enabled</sendComExt>
+                                <sendComStd>enabled</sendComStd>
+                                {% endif %}
+                            </PeerAf-list>
+                        </af-items>
+                        {% if bgp_template == 'underlay' %}
+                        <localasn-items>
+                            <asnPropagate>replace-as</asnPropagate>
+                            <localAsn>{{ bgp['asn'] }}.{{ 10 + id }}</localAsn>
+                        </localasn-items>
+                        {% endif %}
+                    </PeerCont-list>
+                    {% endfor %}
+                </peercont-items>
+                <peerif-items>
+                    {# eBGP underlay RFC5549 neighbors #}
+                    {% for ipv6_intf in uplink_interfaces_to_spines['interfaces'] %}
+                    {% set iteration_number = loop.index %}
+                    <PeerIf-list>
+                        <id>{{ ipv6_intf['type'] + ipv6_intf['index'] }}</id>
+                        {% for spine in groups['spines'] %}
+                        {% if hostvars[spine]['id'] == iteration_number %}
+                        {% endif %}
+                        {% endfor %}
+                        <inheritContPeerCtrl></inheritContPeerCtrl>
+                        <name>{{ ipv6_intf['description'] }} UNDERLAY eBGP RFC5549</name>
+                        <peerImp>{{ bgp['templates']['underlay']['name'] }}</peerImp>
+                    </PeerIf-list>
+                    {% endfor %}
+                </peerif-items>
+                <peer-items>
+                    {# iBGP evpn overlay neighbors со spine коммутаторами #}
+                    {% for spine in groups['spines'] %}
+                    <Peer-list>
+                        <addr>{{ hostvars[spine]['current_netdev_loopbacks']['pip']['address'] | split('/') | first }}
+                        </addr>
+                        <inheritContPeerCtrl></inheritContPeerCtrl>
+                        <name>{{ hostvars[spine].inventory_hostname }} OVERLAY iBGP EVPN</name>
+                        <peerImp>{{ bgp['templates']['overlay']['name'] }}</peerImp>
+                    </Peer-list>
+                    {% endfor %}
+                </peer-items>
+            </Dom-list>
+            {# пользовательские vrf в bgp #}
+            {% for vrf in vrfs %}
+            {# bgp сессия с firewall в каждом vrf #}
+            <Dom-list>
+                <name>{{ vrf['name'] }}</name>
+                {% if vrf['connected_to_fw'] is defined %}
+                {% if fw_connection is defined %}
+                <rtctrl-items>
+                    <logNeighborChanges>enabled</logNeighborChanges>
+                </rtctrl-items>
+                {% for fw_name in fw_connection %}
+                <peer-items>
+                    <Peer-list>
+                        <addr>{{ fw_connection[fw_name][vrf['name']]['fw_vip_address'] | split('/') | first }}</addr>
+                        <connMode>passive</connMode>
+                        <asn>{{ fw_connection[fw_name][vrf['name']]['bgp_fw_as'] }}</asn>
+                        <asnType>none</asnType>
+                        <holdIntvl>{{ firewalls[fw_name]['bgp']['timers']['hold'] }}</holdIntvl>
+                        <inheritContPeerCtrl></inheritContPeerCtrl>
+                        <kaIntvl>{{ firewalls[fw_name]['bgp']['timers']['hello'] }}</kaIntvl>
+                        <name>BGP with {{ fw_name }} in VRF {{ vrf['name'] }}</name>
+                        <srcIf>vlan{{ fw_connection[fw_name][vrf['name']]['vlan_id'] }}</srcIf>
+                        <ttl>{{ firewalls[fw_name]['bgp']['multihop_ttl'] }}</ttl>
+                        <bfdType>none</bfdType>
+                        <ctrl>bfd</ctrl>
+                        <af-items>
+                            <PeerAf-list>
+                                <type>ipv4-ucast</type>
+                                <inheritContPeerPolicyCtrl></inheritContPeerPolicyCtrl>
+                                <sendComExt>enabled</sendComExt>
+                                <sendComStd>enabled</sendComStd>
+                                <rtctrl-items>
+                                    <RtCtrlP-list>
+                                        <direction>out</direction>
+                                        <rtMap>RM_EXPORT_TO_FW_VRF_{{ vrf['name'] }}</rtMap>
+                                    </RtCtrlP-list>
+                                    <RtCtrlP-list>
+                                        <direction>in</direction>
+                                        {# временно вещаем deny all на время запуска фабрики #}
+                                        <rtMap>RM_DENY-ALL</rtMap>
+                                    </RtCtrlP-list>
+                                </rtctrl-items>
+                            </PeerAf-list>
+                        </af-items>
+                        <localasn-items>
+                            <asnPropagate>replace-as</asnPropagate>
+                            <localAsn>{{ fw_connection[fw_name][vrf['name']]['bgp_local_as'] }}</localAsn>
+                        </localasn-items>
+                    </Peer-list>
+                </peer-items>
+                {% endfor %}
+                {% endif %}
+                {% endif %}
+                <af-items>
+                    <DomAf-list>
+                        <type>ipv4-ucast</type>
+                        <interleak-items>
+                            <InterLeakP-list>
+                                <proto>direct</proto>
+                                <inst>none</inst>
+                                <rtMap>RM_REDESTRIBUTE_DIRECT_VRF_{{ vrf['name'] }}</rtMap>
+                            </InterLeakP-list>
+                        </interleak-items>
+                        {% if fw_connection is defined %}
+                        <advertL2vpnEvpn>enabled</advertL2vpnEvpn>
+                        {% if vrf['connected_to_fw'] is defined %}
+                        {% if fw_connection is defined %}
+                        <aggaddr-items>
+                            {% for network_object in network_objects %}
+                            {% if network_object['svi'] is defined %}
+                            {% if vrf['name'] == network_object['svi']['vrf'] %}
+                            <AggAddr-list>
+                                <addr>{{ network_object['svi']['network'] }}</addr>
+                                <adverMap operation="remove"></adverMap>
+                                <asSet>enabled</asSet>
+                                <attrMap>RM_SET_ATTR_TO_BGP_VRF_{{ vrf['name'] }}</attrMap>
+                                <summaryOnly>enabled</summaryOnly>
+                                <supprMap operation="remove"></supprMap>
+                            </AggAddr-list>
+                            {% endif %}
+                            {% endif %}
+                            {% endfor %}
+                        </aggaddr-items>
+                        {% endif %}
+                        {% endif %}
+                        {% endif %}
+                        {% for network_object in network_objects %}
+                        {% if network_object['svi'] is defined %}
+                        {% if vrf['name'] == network_object['svi']['vrf'] %}
+                        {# <prefix-items>
+                            <AdvPrefix-list>
+                                <addr>{{ network_object['svi']['network'] }}</addr>
+                                <evpn operation="remove"></evpn>
+                                {% if vrf['connected_to_fw'] is defined %}
+                                <rtMap>RM_SET_ATTR_TO_BGP_VRF_{{ vrf['name'] }}</rtMap>
+                                {% endif %}
+                            </AdvPrefix-list>
+                        </prefix-items> #}
+                        {% endif %}
+                        {% endif %}
+                        {% endfor %}
+                    </DomAf-list>
+                </af-items>
+            </Dom-list>
+            {% endfor %}
+        </dom-items>
+    </inst-items>
+</bgp-items>

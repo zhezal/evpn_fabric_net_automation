@@ -1,0 +1,17 @@
+---
+
+# Откат конфигурации evpn фабрики из shapshot "before_changing_config"
+- name: Rollback the current running-configuration to pre-change configuration сondition
+  hosts: evpn_fabric
+  gather_facts: false
+  connection: ansible.netcommon.netconf
+  tasks:
+
+  # Выполняем rollback для running configuration при необходимости
+  - name: Rollback the current running-configuration to pre-change configuration сondition
+    ansible.netcommon.netconf_rpc:
+      rpc: rollback
+      xmlns: "http://cisco.com/ns/yang/cisco-nx-os-device"
+      content: |
+        <name>before_changing_config</name>
+        <option>best-effort</option>

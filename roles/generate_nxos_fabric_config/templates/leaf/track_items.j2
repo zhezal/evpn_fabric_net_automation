@@ -1,0 +1,34 @@
+<track-items operation='replace'>
+    <object-items>
+        {% set track_count = namespace(value=1) %}
+        {% for spine in groups['spines'] %}
+        <Object-list>
+            <id>{{ track_count.value }}</id>
+            {% set track_count.value = track_count.value + 1 %}
+            <iprt-items>
+                <af>ipv4</af>
+                <prefix>{{ hostvars[spine]['current_netdev_loopbacks']['pip']['address'] | split('/') | first }}/32
+                </prefix>
+                <routeOwner>none</routeOwner>
+            </iprt-items>
+        </Object-list>
+        {% endfor %}
+        <Object-list>
+            <id>100</id>
+            <list-items>
+                <type>or</type>
+                <obj-items>
+                    {% set track_count = namespace(value=1) %}
+                    {% for spine in groups['spines'] %}
+                    <Member-list>
+                        <id>{{ track_count.value }}</id>
+                        <not>false</not>
+                        <weight>10</weight>
+                        {% set track_count.value = track_count.value + 1 %}
+                    </Member-list>
+                    {% endfor %}
+                </obj-items>
+            </list-items>
+        </Object-list>
+    </object-items>
+</track-items>

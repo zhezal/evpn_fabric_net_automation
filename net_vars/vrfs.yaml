@@ -1,0 +1,68 @@
+---
+
+vrfs:
+  - name: PROD
+    description: VRF PROD
+    connected_to_fw: 
+      uplinks_network: 172.31.101.0/28
+      bgp_asn_block: "65101.10"
+      src_svi_vlan_id: 11
+    bgp_community: 
+      dc1: "65101:10"
+      dc2: "65102:10"
+    rd: auto
+    vxlan:
+      l3_vni_id: 100101
+      l3_vni_svi: 3101
+    afi:
+      ipv4_unicast:
+        ipv4:
+          rt_import: auto
+          rt_export: auto
+        evpn:
+          rt_import: auto
+          rt_export: auto
+
+  - name: TEST
+    description: VRF TEST
+    connected_to_fw: 
+      uplinks_network: 172.31.101.16/28
+      bgp_asn_block: "65101.20"
+      src_svi_vlan_id: 12
+    bgp_community: 
+      dc1: "65101:20"
+      dc2: "65102:20"
+    rd: auto
+    vxlan:
+      l3_vni_id: 100102
+      l3_vni_svi: 3102
+    afi:
+      ipv4_unicast:
+        ipv4:
+          rt_import: auto
+          rt_export: auto
+        evpn:
+          rt_import: auto
+          rt_export: auto
+  - name: PREVIEW
+    description: VRF PREVIEW
+    connected_to_fw: 
+      uplinks_network: 172.31.101.32/28
+      bgp_asn_block: "65101.20"
+      src_svi_vlan_id: 13
+    bgp_community: 
+      dc1: "65101:30"
+      dc2: "65102:30"
+    rd: auto
+    vxlan:
+      l3_vni_id: 100103
+      l3_vni_svi: 3103
+    afi:
+      ipv4_unicast:
+        ipv4:
+          rt_import: auto
+          rt_export: auto
+        evpn:
+          rt_import: auto
+          rt_export: auto
+# ----------------------------------
