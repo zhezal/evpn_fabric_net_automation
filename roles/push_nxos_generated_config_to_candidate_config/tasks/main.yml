@@ -4,14 +4,6 @@
   ansible.netcommon.netconf_rpc:
     rpc: discard-changes
 
-# Пишем в переменную pre конфигурацию до внесения изменений (из running-config)
-- name: Get the pre-change configuration
-  ansible.netcommon.netconf_get:
-    source: running
-    filter: '<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"></System>'
-    display: native
-  register: pre
-
 # Включаем необхожимые features сразу, иначе могут возникнуть ошибки с будущими commit
 - name: Enabling the necessary features on network devices
   ansible.netcommon.netconf_config:
@@ -41,17 +33,16 @@
         <candidate/>
       </source>
 
-# Пишем в переменную post конфигурацию после внесения изменений (из candidate-config)
-- name: Get the post-change configuration
-  ansible.netcommon.netconf_get:
-    source: candidate
-    filter: '<System xmlns="http://cisco.com/ns/yang/cisco-nx-os-device"></System>'
-    display: native
-  register: post
+# Получаем разницу между running и candidate configuration
+- name: Get diff between the running and candidate configurations
+  ansible.builtin.script: get_netconf_config_diff.py --hostname "{{ hostvars[inventory_hostname].inventory_hostname }}" --inventory inventory.ini --vault .vault_pass
+  args:
+    executable: python3
+  environment:
+    - PYTHONPATH: "{{ playbook_dir }}"
+  register: config_diff
+  changed_when: false
 
-# Сравниваем конфигурации ДО и ПОСЛЕ изменения
-- name: Show the differences between the running and candidate configurations
-  ansible.utils.fact_diff:
-    before: "{{ pre.output.data | ansible.utils.to_paths }}"
-    after: "{{ post.output.data | ansible.utils.to_paths }}"
-  register: diff_status
+# Выводим в консоль разницу между running и candidate configuration
+- name: Show diff between the running and candidate configurations
+  debug: var=config_diff.stdout_lines

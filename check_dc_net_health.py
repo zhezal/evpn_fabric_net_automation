@@ -17,6 +17,8 @@ from rich.progress import (BarColumn, Progress, SpinnerColumn,
                            TimeRemainingColumn)
 from rich.table import Table
 
+from NetworkDev import NetworkDevice
+
 
 class NetHealthChecker:
     """The base class for generating ansible host_vars variables of a specific network device of a network evpn fabric."""
@@ -341,21 +343,6 @@ app = typer.Typer()
 
 @app.command()
 def get_net_dc_health_info(
-    username: str = typer.Option(
-        ...,
-        "-u",
-        "--username",
-        prompt="Enter username",
-        help="Username for authentication",
-    ),
-    password: str = typer.Option(
-        ...,
-        "-p",
-        "--password",
-        prompt="Enter password",
-        hide_input=True,
-        help="Password for authentication",
-    ),
     role: str = typer.Option(
         ...,
         "-r",
@@ -412,7 +399,12 @@ def get_net_dc_health_info(
             progress_bar_task1 = progress_bar.add_task(
                 f"Сollecting diagnostic information from [green][bold]{host_name}[/green][/bold]", total=total_items
             )
-            netdev_netconf_conn = NetHealthChecker(host_ip, username, password, role)
+            current_network_dev = NetworkDevice(host_name, "inventory.ini", ".vault_pass")
+            current_network_dev_host_vars = current_network_dev.get_host_vars_values()
+
+            username = current_network_dev_host_vars.get("ansible_user")
+            password = current_network_dev_host_vars.get("ansible_become_password")
+            netdev_netconf_conn = NetHealthChecker(host_ip, str(username), str(password), role)
 
             if role == "leafs" or role == "spines":
                 bgp_underlay_info = netdev_netconf_conn.get_bgp_underlay_info()
