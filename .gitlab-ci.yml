@@ -64,14 +64,14 @@ check-leafs:
   stage: check
   script:
     - echo "Сollect diagnostic information from network devices"
-    - docker run --rm dc_net_automation python3 check_dc_net_health.py -u nccadmin -p $VAULT_PASS -r leafs
+    - docker run --rm dc_net_automation python3 check_dc_net_health.py -r leafs
   allow_failure: true
 
 check-spines:
   stage: check
   script:
     - echo "Сollect diagnostic information from network devices"
-    - docker run --rm dc_net_automation python3 check_dc_net_health.py -u nccadmin -p $VAULT_PASS -r spines
+    - docker run --rm dc_net_automation python3 check_dc_net_health.py -r spines
   allow_failure: true
 
 rollback_last_commit:

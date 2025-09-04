@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<modules>
+  <module id="Cisco-NX-OS-device" type="module" prefix="top">
+    <namespace>http://cisco.com/ns/yang/cisco-nx-os-device</namespace>
+    <revisions>
+      <revision date="2023-12-13"/>
+    </revisions>
+    <roots/>
+  </module>
+</modules>
